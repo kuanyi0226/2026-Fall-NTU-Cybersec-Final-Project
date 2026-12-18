@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>RLSentry report · {{ r.target }}</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --mute:#6b6b66; --line:#e4e3de;
+          --crit:#b42318; --high:#d9480f; --med:#b7791f; --low:#2f6f9f; --ok:#2b8a3e; --okbg:#e9f5ec;
+          --vulnbg:#fdecea; --skip:#f1f1ee; --code:#f3f2ee; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 -apple-system, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+         background:var(--bg); color:var(--ink); }
+  main { max-width:1180px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:19px; margin:36px 0 12px; }
+  .sub { color:var(--mute); margin:0 0 20px; word-break:break-all; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .tile b { display:block; font-size:28px; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .tile span { color:var(--mute); font-size:13px; }
+  .tile.crit b { color:var(--crit); } .tile.high b { color:var(--high); } .tile.med b { color:var(--med); }
+  table.matrix { border-collapse:separate; border-spacing:2px; font-size:12.5px; background:var(--card);
+                 border:1px solid var(--line); border-radius:10px; padding:8px; display:block; overflow-x:auto; }
+  .matrix th { font-weight:600; color:var(--mute); padding:4px 6px; white-space:nowrap; }
+  .matrix th.obj { text-align:left; font-family:ui-monospace, Menlo, monospace; color:var(--ink); font-weight:500; }
+  .matrix td { width:58px; height:24px; text-align:center; border-radius:4px; }
+  td.vuln { background:var(--crit); color:#fff; font-weight:700; }
+  td.ok { background:var(--okbg); color:var(--ok); }
+  td.ok-allowed { background:#e8f0f8; color:var(--low); }
+  td.skip { background:var(--skip); color:#aaa; }
+  .legend { color:var(--mute); font-size:13px; margin:8px 0 0; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin:0 4px 0 12px; }
+  .finding { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--line);
+             border-radius:10px; padding:16px 18px; margin:0 0 14px; }
+  .finding.critical { border-left-color:var(--crit); } .finding.high { border-left-color:var(--high); }
+  .finding.medium { border-left-color:var(--med); } .finding.low { border-left-color:var(--low); }
+  .finding h3 { margin:0 0 2px; font-size:16px; }
+  .meta { color:var(--mute); font-size:13px; margin:0 0 10px; }
+  .badge { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px;
+           text-transform:uppercase; letter-spacing:.03em; margin-right:6px; color:#fff; }
+  .b-critical { background:var(--crit); } .b-high { background:var(--high); } .b-medium { background:var(--med); }
+  .b-low,.b-info { background:var(--low); }
+  .src { background:#ece9ff; color:#4b3fb5; } .src-confirmed { background:#e7f0e9; color:var(--ok); }
+  .src-recon { background:#fff1e0; color:#9a4d00; } .src-probe { background:#eef1f5; color:#44546a; }
+  code, pre { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12.5px; }
+  pre { background:var(--code); border-radius:8px; padding:10px 12px; overflow-x:auto; margin:6px 0 0; white-space:pre-wrap; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:800px) { .grid2 { grid-template-columns:1fr; } }
+  .label { font-size:12px; font-weight:700; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; margin-top:10px; }
+  ul.plain { padding-left:18px; margin:6px 0; }
+  .empty { background:var(--okbg); color:var(--ok); border-radius:10px; padding:14px 18px; }
+  footer { color:var(--mute); font-size:12.5px; margin-top:40px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>RLSentry 授權測試報告</h1>
+  <p class="sub">{{ r.target }} · profile <b>{{ r.profile }}</b> · {{ r.started_at }} · {{ r.duration_s }} s</p>
+
+  <div class="tiles">
+    <div class="tile crit"><b>{{ r.summary.by_severity.critical }}</b><span>Critical</span></div>
+    <div class="tile high"><b>{{ r.summary.by_severity.high }}</b><span>High</span></div>
+    <div class="tile med"><b>{{ r.summary.by_severity.medium }}</b><span>Medium</span></div>
+    {% if r.stats.whitebox == "splinter" %}
+    <div class="tile"><b>{{ r.summary.probe_only }}</b><span>probe-only（splinter 沒報）</span></div>
+    <div class="tile"><b>{{ r.summary.confirmed }}</b><span>confirmed（splinter 也報）</span></div>
+    <div class="tile"><b>{{ r.summary.lint_only }}</b><span>lint-only（未證實可利用）</span></div>
+    {% else %}
+    <div class="tile"><b>—</b><span>白箱比對未執行（audit 不連資料庫，無法跑 splinter）</span></div>
+    {% endif %}
+    <div class="tile"><b>{{ r.summary.checks_run }}</b><span>checks run / {{ r.summary.objects_tested }} objects</span></div>
+    <div class="tile"><b>{{ r.stats.http.data_write_requests if r.stats.http else 0 }}</b><span>資料寫入請求數</span></div>
+  </div>
+
+  <h2>存取矩陣</h2>
+  {% if matrix %}
+  <table class="matrix">
+    <tr><th></th>{% for c in columns %}<th title="{{ c[0] }}">{{ c[1] }}</th>{% endfor %}</tr>
+    {% for obj, row in matrix.items() %}
+    <tr><th class="obj">{{ obj }}</th>
+      {% for c in columns %}{% set s = row.get(c[0]) %}
+      <td class="{{ s or '' }}" title="{{ obj }} · {{ c[0] }} · {{ s or 'not tested' }}">{% if s == 'vuln' %}✗{% elif s == 'ok' %}✓{% elif s == 'ok-allowed' %}○{% elif s == 'skip' %}–{% endif %}</td>
+      {% endfor %}</tr>
+    {% endfor %}
+  </table>
+  <p class="legend"><i style="background:var(--crit)"></i>違反預期政策 <i style="background:var(--okbg)"></i>正確拒絕 <i style="background:#e8f0f8"></i>預期內允許 <i style="background:var(--skip)"></i>略過</p>
+  {% endif %}
+
+  <h2>發現（{{ r.findings|length }}）</h2>
+  {% if not r.findings %}<div class="empty">沒有發現違反預期政策的存取。</div>{% endif %}
+  {% for f in r.findings %}
+  <section class="finding {{ f.severity }}">
+    <h3><span class="badge b-{{ f.severity }}">{{ f.severity }}</span>{{ f.title }}</h3>
+    <p class="meta">{{ f.check|zh }} · <code>{{ f.object }}</code> · {{ f.rule_id }} ·
+      <span class="badge src src-{{ f.source }}">{{ f.source }}</span></p>
+    <div>{{ f.description }}</div>
+    {% if f.expected or f.actual %}<p class="meta">預期：{{ f.expected or '—' }}　實際：{{ f.actual }}</p>{% endif %}
+    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>{{ f.repro_curl or '（見證據）' }}</pre>
+        <div class="label">證據</div>
+        <pre>{{ f.evidence | tojson(indent=2) }}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>{{ f.fix_sql }}</pre>
+        {% if f.lints %}<div class="label">splinter 對這個物件的警告</div>
+        <ul class="plain">{% for l in f.lints %}<li><code>{{ l }}</code></li>{% endfor %}</ul>{% endif %}
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+
+  {% if r.lint_only %}
+  <h2>lint-only：splinter 有警告、但實測沒有可利用的存取（{{ r.lint_only|length }}）</h2>
+  <ul class="plain">{% for l in r.lint_only %}<li><code>{{ l.object }}</code> · <code>{{ l.name }}</code> — {{ l.detail }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if r.notes %}<h2>備註</h2><ul class="plain">{% for n in r.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+
+  <footer>
+    安全設計：讀取只用 HEAD + count（不下載資料）；寫入探測只在 dev/ci、只對 RLSentry 自己建立的 canary 資料列，結束後全部清除；
+    金鑰與 token 在報告中一律遮罩，重現指令以環境變數代替。HTTP 請求 {{ r.stats.http.requests if r.stats.http else 0 }} 次，
+    其中資料寫入 {{ r.stats.http.data_write_requests if r.stats.http else 0 }} 次。只測試你有權測試的系統。
+  </footer>
+</main>
+</body>
+</html>

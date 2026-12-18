@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rlsentry.dev/schema/findings.json",
+  "title": "RLSentry findings.json",
+  "description": "Contract between the scanner, the report renderers and the benchmark.",
+  "type": "object",
+  "required": ["tool", "profile", "summary", "findings", "observations"],
+  "properties": {
+    "tool": {"const": "rlsentry"},
+    "profile": {"enum": ["audit", "dev", "ci"]},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule_id", "object", "check", "cell", "severity", "source", "evidence", "repro_curl", "fix_sql"],
+        "properties": {
+          "rule_id": {"type": "string", "examples": ["RLS-BOLA-READ"]},
+          "object": {"type": "string", "description": "table, view, rpc/<fn> or bundle"},
+          "check": {"type": "string", "examples": ["auth.select_others"]},
+          "cell": {"type": "string", "description": "<object>:<check>, the unit the benchmark scores"},
+          "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+          "source": {"enum": ["probe-only", "confirmed", "probe", "recon"], "description": "probe = splinter not run (audit)"},
+          "expected": {"type": "string"},
+          "actual": {"type": "string"},
+          "evidence": {"type": "object"},
+          "repro_curl": {"type": "string", "description": "uses $SUPABASE_ANON_KEY / $USER_A_TOKEN, never a real key"},
+          "fix_sql": {"type": "string"},
+          "lints": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "description": "every probe that ran, including the ones that were correctly denied",
+      "items": {
+        "type": "object",
+        "required": ["object", "check", "outcome", "violation", "cell"],
+        "properties": {
+          "outcome": {"enum": ["allowed", "denied", "skipped", "error"]},
+          "violation": {"type": "boolean"}
+        }
+      }
+    }
+  }
+}

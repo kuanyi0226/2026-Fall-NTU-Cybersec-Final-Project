@@ -1,0 +1,49 @@
+# What each object SHOULD allow. RLSentry reports every place where the
+# observed access is wider than this. Levels: none < own < tenant < all.
+version: 1
+schema: public
+defaults:
+  owner_columns: [user_id, owner_id, created_by, author_id]
+  anon: {select: none, insert: none, update: none, delete: none}
+  authenticated: {select: own, insert: own, update: own, delete: own}
+rpc_defaults: {anon: none, authenticated: own}
+
+tables:
+  # shared workspace / forum: everyone signed in may READ, writes stay own-only
+  v05_documents: {authenticated: {select: all}}
+  s05_documents: {authenticated: {select: all}}
+  v06_comments: {authenticated: {select: all}}
+  s06_comments: {authenticated: {select: all}}
+  v11_profiles: {owner_column: id, protected_columns: [is_admin]}
+  s11_profiles: {owner_column: id, protected_columns: [is_admin]}
+
+  v08_org_members: {authenticated: {select: own, insert: none, update: none, delete: none}}
+  s08_org_members: {authenticated: {select: own, insert: none, update: none, delete: none}}
+  v08_orgs: &orgs
+    owner_column: null
+    authenticated: {select: tenant, insert: none, update: none, delete: none}
+    tenant: {column: id, membership_table: v08_org_members, user_column: user_id, tenant_column: org_id}
+  v08_org_docs:
+    owner_column: null
+    authenticated: {select: tenant, insert: none, update: none, delete: none}
+    tenant: {column: org_id, membership_table: v08_org_members, user_column: user_id, tenant_column: org_id}
+  s08_orgs:
+    owner_column: null
+    authenticated: {select: tenant, insert: none, update: none, delete: none}
+    tenant: {column: id, membership_table: s08_org_members, user_column: user_id, tenant_column: org_id}
+  s08_org_docs:
+    owner_column: null
+    authenticated: {select: tenant, insert: none, update: none, delete: none}
+    tenant: {column: org_id, membership_table: s08_org_members, user_column: user_id, tenant_column: org_id}
+
+  c15_products:
+    owner_column: null
+    anon: {select: all}
+    authenticated: {select: all, insert: none, update: none, delete: none}
+  c17_feedback:
+    owner_column: null
+    anon: {insert: all}
+    authenticated: {select: none, insert: all, update: none, delete: none}
+
+rpc:
+  c16_public_stats: {anon: all, authenticated: all}

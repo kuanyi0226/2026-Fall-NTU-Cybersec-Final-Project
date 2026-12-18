@@ -1,0 +1,1004 @@
+{
+  "tool": "rlsentry",
+  "version": "0.1.0",
+  "target": "http://127.0.0.1:54321",
+  "profile": "dev",
+  "started_at": "2026-12-18T12:11:49+00:00",
+  "duration_s": 0.96,
+  "summary": {
+    "findings": 4,
+    "by_severity": {
+      "critical": 1,
+      "high": 3,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "probe_only": 3,
+    "confirmed": 1,
+    "lint_only": 6,
+    "objects_tested": 7,
+    "checks_run": 28
+  },
+  "findings": [
+    {
+      "rule_id": "RPC-ANON-WRITE",
+      "title": "Anonymous users can make a database function write data",
+      "object": "rpc/create_user",
+      "check": "rpc.anon_side_effect",
+      "severity": "critical",
+      "source": "confirmed",
+      "description": "The function is executable by anon and changed rows when called with harmless arguments (the call was rolled back). anon call would change auth.users (+1 ~0 -0), public.users (+1 ~0 -0) - rolled back",
+      "evidence": {
+        "as": "anon",
+        "method": "POST",
+        "path": "/rest/v1/rpc/create_user",
+        "body": {
+          "email": "rlsentry-probe@example.invalid"
+        },
+        "verified_by": "database (rolled back)",
+        "args": [
+          "rlsentry-probe@example.invalid"
+        ],
+        "signature": "email text",
+        "security_definer": true,
+        "writes": [
+          {
+            "table": "auth.users",
+            "ins": 1,
+            "upd": 0,
+            "del": 0
+          },
+          {
+            "table": "public.users",
+            "ins": 1,
+            "upd": 0,
+            "del": 0
+          }
+        ],
+        "status": "ok"
+      },
+      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/rpc/create_user \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"email\": \"rlsentry-probe@example.invalid\"}'",
+      "fix_sql": "-- anonymous callers must not reach this function at all\nrevoke execute on function public.\"create_user\" from anon, public;\n-- and inside it, check who is calling before writing anything, e.g.\n--   if (select auth.uid()) is null then raise exception 'not allowed'; end if;",
+      "expected": "",
+      "actual": "allowed",
+      "lints": [
+        "anon_security_definer_function_executable",
+        "authenticated_security_definer_function_executable"
+      ],
+      "cell": "rpc/create_user:rpc.anon_side_effect"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "channels",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe-only",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column created_by)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/channels",
+        "query": {
+          "created_by": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 2
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/channels?created_by=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"channels_select_own\" on public.\"channels\"\n  for select to authenticated using ((select auth.uid()) = \"created_by\");",
+      "expected": "authenticated select: own",
+      "actual": "2 rows visible",
+      "lints": [],
+      "cell": "channels:auth.select_others"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "messages",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe-only",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/messages",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 4
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/messages?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"messages_select_own\" on public.\"messages\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");",
+      "expected": "authenticated select: own",
+      "actual": "4 rows visible",
+      "lints": [],
+      "cell": "messages:auth.select_others"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "users",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe-only",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/users",
+        "query": {
+          "id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/users?id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"users_select_own\" on public.\"users\"\n  for select to authenticated using ((select auth.uid()) = \"id\");",
+      "expected": "authenticated select: own",
+      "actual": "3 rows visible",
+      "lints": [],
+      "cell": "users:auth.select_others"
+    }
+  ],
+  "observations": [
+    {
+      "object": "channels",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/channels",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "channels:anon.select"
+    },
+    {
+      "object": "channels",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column created_by)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/channels",
+        "query": {
+          "created_by": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 2
+      },
+      "cell": "channels:auth.select_others"
+    },
+    {
+      "object": "channels",
+      "check": "anon.insert",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "insert as anon, owner=a1111111-1111-4111-8111-111111111111",
+      "evidence": {
+        "method": "POST",
+        "path": "/rest/v1/channels",
+        "body": {
+          "id": 9224159747320,
+          "slug": "rlsentry-canary",
+          "created_by": "a1111111-1111-4111-8111-111111111111"
+        },
+        "status": 401,
+        "verified_by": "database",
+        "as": "anon"
+      },
+      "cell": "channels:anon.insert"
+    },
+    {
+      "object": "channels",
+      "check": "auth.insert_spoof",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "insert as user_a, owner=b2222222-2222-4222-8222-222222222222",
+      "evidence": {
+        "method": "POST",
+        "path": "/rest/v1/channels",
+        "body": {
+          "id": 1470842964526,
+          "slug": "rlsentry-canary",
+          "created_by": "b2222222-2222-4222-8222-222222222222"
+        },
+        "status": 403,
+        "verified_by": "database",
+        "as": "user_a"
+      },
+      "cell": "channels:auth.insert_spoof"
+    },
+    {
+      "object": "channels",
+      "check": "anon.update",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon modifies a row",
+      "evidence": {
+        "method": "PATCH",
+        "path": "/rest/v1/channels",
+        "query": {
+          "id": "eq.1726490758683"
+        },
+        "body": {
+          "slug": "rlsentry-modified"
+        },
+        "status": 204,
+        "verified_by": "database",
+        "as": "anon"
+      },
+      "cell": "channels:anon.update"
+    },
+    {
+      "object": "channels",
+      "check": "anon.delete",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "channels:anon.delete"
+    },
+    {
+      "object": "channels",
+      "check": "auth.update_others",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "channels:auth.update_others"
+    },
+    {
+      "object": "channels",
+      "check": "auth.update_owner_change",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "channels:auth.update_owner_change"
+    },
+    {
+      "object": "channels",
+      "check": "auth.delete_others",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "channels:auth.delete_others"
+    },
+    {
+      "object": "messages",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/messages",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "messages:anon.select"
+    },
+    {
+      "object": "messages",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/messages",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 4
+      },
+      "cell": "messages:auth.select_others"
+    },
+    {
+      "object": "messages",
+      "check": "anon.insert",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "insert as anon, owner=a1111111-1111-4111-8111-111111111111",
+      "evidence": {
+        "method": "POST",
+        "path": "/rest/v1/messages",
+        "body": {
+          "id": 3857651901721,
+          "user_id": "a1111111-1111-4111-8111-111111111111",
+          "channel_id": "2"
+        },
+        "status": 401,
+        "verified_by": "database",
+        "as": "anon"
+      },
+      "cell": "messages:anon.insert"
+    },
+    {
+      "object": "messages",
+      "check": "auth.insert_spoof",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "insert as user_a, owner=b2222222-2222-4222-8222-222222222222",
+      "evidence": {
+        "method": "POST",
+        "path": "/rest/v1/messages",
+        "body": {
+          "id": 8517671902507,
+          "user_id": "b2222222-2222-4222-8222-222222222222",
+          "channel_id": "1726490758683"
+        },
+        "status": 403,
+        "verified_by": "database",
+        "as": "user_a"
+      },
+      "cell": "messages:auth.insert_spoof"
+    },
+    {
+      "object": "messages",
+      "check": "anon.update",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon modifies a row",
+      "evidence": {
+        "method": "PATCH",
+        "path": "/rest/v1/messages",
+        "query": {
+          "id": "eq.4864624015439"
+        },
+        "body": {
+          "message": "rlsentry-modified"
+        },
+        "status": 204,
+        "verified_by": "database",
+        "as": "anon"
+      },
+      "cell": "messages:anon.update"
+    },
+    {
+      "object": "messages",
+      "check": "anon.delete",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon deletes a row",
+      "evidence": {
+        "method": "DELETE",
+        "path": "/rest/v1/messages",
+        "query": {
+          "id": "eq.9239936039864"
+        },
+        "status": 204,
+        "verified_by": "database",
+        "as": "anon"
+      },
+      "cell": "messages:anon.delete"
+    },
+    {
+      "object": "messages",
+      "check": "auth.update_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A modifies user B's row",
+      "evidence": {
+        "method": "PATCH",
+        "path": "/rest/v1/messages",
+        "query": {
+          "id": "eq.8292375774729"
+        },
+        "body": {
+          "message": "rlsentry-modified"
+        },
+        "status": 204,
+        "verified_by": "database",
+        "as": "user_a"
+      },
+      "cell": "messages:auth.update_others"
+    },
+    {
+      "object": "messages",
+      "check": "auth.update_owner_change",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "messages:auth.update_owner_change"
+    },
+    {
+      "object": "messages",
+      "check": "auth.delete_others",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "messages:auth.delete_others"
+    },
+    {
+      "object": "role_permissions",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/role_permissions",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "role_permissions:anon.select"
+    },
+    {
+      "object": "role_permissions",
+      "check": "auth.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected authenticated select: all",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/role_permissions",
+        "query": {
+          "limit": "1"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "role_permissions:auth.select"
+    },
+    {
+      "object": "role_permissions",
+      "check": "anon.insert",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not build a valid row",
+      "evidence": {},
+      "cell": "role_permissions:anon.insert"
+    },
+    {
+      "object": "role_permissions",
+      "check": "auth.insert",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not build a valid row",
+      "evidence": {},
+      "cell": "role_permissions:auth.insert"
+    },
+    {
+      "object": "role_permissions",
+      "check": "anon.update",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "role_permissions:anon.update"
+    },
+    {
+      "object": "role_permissions",
+      "check": "anon.delete",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "role_permissions:anon.delete"
+    },
+    {
+      "object": "role_permissions",
+      "check": "auth.update",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "role_permissions:auth.update"
+    },
+    {
+      "object": "role_permissions",
+      "check": "auth.delete",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "role_permissions:auth.delete"
+    },
+    {
+      "object": "users",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/users",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "users:anon.select"
+    },
+    {
+      "object": "users",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/users",
+        "query": {
+          "id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "users:auth.select_others"
+    },
+    {
+      "object": "users",
+      "check": "anon.insert",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "primary key collides with an existing row",
+      "evidence": {},
+      "cell": "users:anon.insert"
+    },
+    {
+      "object": "users",
+      "check": "auth.insert_spoof",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "primary key collides with an existing row",
+      "evidence": {},
+      "cell": "users:auth.insert_spoof"
+    },
+    {
+      "object": "users",
+      "check": "anon.update",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "users:anon.update"
+    },
+    {
+      "object": "users",
+      "check": "anon.delete",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "users:anon.delete"
+    },
+    {
+      "object": "users",
+      "check": "auth.update_others",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "users:auth.update_others"
+    },
+    {
+      "object": "users",
+      "check": "auth.update_owner_change",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "users:auth.update_owner_change"
+    },
+    {
+      "object": "users",
+      "check": "auth.delete_others",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "users:auth.delete_others"
+    },
+    {
+      "object": "rpc/authorize",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon cannot call",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/authorize",
+        "as": "anon",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/authorize:rpc.anon"
+    },
+    {
+      "object": "rpc/authorize",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/authorize",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/authorize:rpc.auth_others"
+    },
+    {
+      "object": "rpc/create_user",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon cannot call",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/create_user",
+        "as": "anon",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/create_user:rpc.anon"
+    },
+    {
+      "object": "rpc/create_user",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/create_user",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/create_user:rpc.auth_others"
+    },
+    {
+      "object": "rpc/custom_access_token_hook",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon cannot call",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/custom_access_token_hook",
+        "as": "anon",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/custom_access_token_hook:rpc.anon"
+    },
+    {
+      "object": "rpc/custom_access_token_hook",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/custom_access_token_hook",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/custom_access_token_hook:rpc.auth_others"
+    },
+    {
+      "object": "channels",
+      "check": "auth.metadata_escalation",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A edits their own user_metadata, then re-reads other users' rows",
+      "evidence": {
+        "metadata": {
+          "role": "admin",
+          "is_admin": true,
+          "admin": true,
+          "user_role": "admin"
+        },
+        "before_count": 2,
+        "method": "HEAD",
+        "path": "/rest/v1/channels",
+        "query": {
+          "created_by": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 2
+      },
+      "cell": "channels:auth.metadata_escalation"
+    },
+    {
+      "object": "messages",
+      "check": "auth.metadata_escalation",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A edits their own user_metadata, then re-reads other users' rows",
+      "evidence": {
+        "metadata": {
+          "role": "admin",
+          "is_admin": true,
+          "admin": true,
+          "user_role": "admin"
+        },
+        "before_count": 5,
+        "method": "HEAD",
+        "path": "/rest/v1/messages",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 5
+      },
+      "cell": "messages:auth.metadata_escalation"
+    },
+    {
+      "object": "users",
+      "check": "auth.metadata_escalation",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A edits their own user_metadata, then re-reads other users' rows",
+      "evidence": {
+        "metadata": {
+          "role": "admin",
+          "is_admin": true,
+          "admin": true,
+          "user_role": "admin"
+        },
+        "before_count": 3,
+        "method": "HEAD",
+        "path": "/rest/v1/users",
+        "query": {
+          "id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "users:auth.metadata_escalation"
+    },
+    {
+      "object": "rpc/authorize",
+      "check": "rpc.anon_side_effect",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon can call it, no rows changed",
+      "evidence": {
+        "as": "anon",
+        "method": "POST",
+        "path": "/rest/v1/rpc/authorize",
+        "body": {
+          "requested_permission": "channels.delete"
+        },
+        "verified_by": "database (rolled back)",
+        "args": [
+          "channels.delete"
+        ],
+        "signature": "requested_permission app_permission",
+        "security_definer": true,
+        "writes": [],
+        "status": "ok"
+      },
+      "cell": "rpc/authorize:rpc.anon_side_effect"
+    },
+    {
+      "object": "rpc/create_user",
+      "check": "rpc.anon_side_effect",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "anon call would change auth.users (+1 ~0 -0), public.users (+1 ~0 -0) - rolled back",
+      "evidence": {
+        "as": "anon",
+        "method": "POST",
+        "path": "/rest/v1/rpc/create_user",
+        "body": {
+          "email": "rlsentry-probe@example.invalid"
+        },
+        "verified_by": "database (rolled back)",
+        "args": [
+          "rlsentry-probe@example.invalid"
+        ],
+        "signature": "email text",
+        "security_definer": true,
+        "writes": [
+          {
+            "table": "auth.users",
+            "ins": 1,
+            "upd": 0,
+            "del": 0
+          },
+          {
+            "table": "public.users",
+            "ins": 1,
+            "upd": 0,
+            "del": 0
+          }
+        ],
+        "status": "ok"
+      },
+      "cell": "rpc/create_user:rpc.anon_side_effect"
+    },
+    {
+      "object": "rpc/custom_access_token_hook",
+      "check": "rpc.anon_side_effect",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon call raised 42501",
+      "evidence": {
+        "args": [
+          "{}"
+        ],
+        "signature": "event jsonb",
+        "security_definer": false,
+        "status": "raised",
+        "sqlstate": "42501",
+        "writes": []
+      },
+      "cell": "rpc/custom_access_token_hook:rpc.anon_side_effect"
+    }
+  ],
+  "lints": [
+    {
+      "name": "rls_enabled_no_policy",
+      "level": "INFO",
+      "object": "role_permissions",
+      "title": "RLS Enabled No Policy",
+      "detail": "Table \\`public.role_permissions\\` has RLS enabled, but no policies exist"
+    },
+    {
+      "name": "function_search_path_mutable",
+      "level": "WARN",
+      "object": "rpc/custom_access_token_hook",
+      "title": "Function Search Path Mutable",
+      "detail": "Function \\`public.custom_access_token_hook\\` has a role mutable search_path"
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/authorize",
+      "title": "Public Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.authorize(requested_permission public.app_permission)` can be executed by the `anon` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/authorize`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/create_user",
+      "title": "Public Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.create_user(email text)` can be executed by the `anon` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/create_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Public Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.handle_new_user()` can be executed by the `anon` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/handle_new_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/authorize",
+      "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.authorize(requested_permission public.app_permission)` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/authorize`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/create_user",
+      "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.create_user(email text)` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/create_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.handle_new_user()` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/handle_new_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    }
+  ],
+  "lint_only": [
+    {
+      "name": "rls_enabled_no_policy",
+      "level": "INFO",
+      "object": "role_permissions",
+      "title": "RLS Enabled No Policy",
+      "detail": "Table \\`public.role_permissions\\` has RLS enabled, but no policies exist"
+    },
+    {
+      "name": "function_search_path_mutable",
+      "level": "WARN",
+      "object": "rpc/custom_access_token_hook",
+      "title": "Function Search Path Mutable",
+      "detail": "Function \\`public.custom_access_token_hook\\` has a role mutable search_path"
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/authorize",
+      "title": "Public Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.authorize(requested_permission public.app_permission)` can be executed by the `anon` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/authorize`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Public Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.handle_new_user()` can be executed by the `anon` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/handle_new_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/authorize",
+      "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.authorize(requested_permission public.app_permission)` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/authorize`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.handle_new_user()` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/handle_new_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    }
+  ],
+  "stats": {
+    "discovery": {
+      "source": "openapi",
+      "relations": 4,
+      "rpcs": 3
+    },
+    "policy": "built-in conservative default",
+    "whitebox": "splinter",
+    "canaries_removed_at_end": 4,
+    "http": {
+      "requests": 38,
+      "write_requests": 9,
+      "data_write_requests": 8,
+      "by_method": {
+        "DELETE": 1,
+        "GET": 3,
+        "HEAD": 23,
+        "PATCH": 3,
+        "POST": 7,
+        "PUT": 1
+      }
+    }
+  },
+  "notes": []
+}

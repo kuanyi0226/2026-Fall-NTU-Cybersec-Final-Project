@@ -1,0 +1,31 @@
+# Starts the vulnerable lab, runs the end-to-end tests and the benchmark, then
+# runs RLSentry the way a project would: as an authorization regression test.
+# The lab's known findings are the accepted baseline, so a PR that adds a NEW
+# hole (try copying examples/bad-migration.sql into lab/supabase/migrations/)
+# turns this check red and shows up in the Security tab.
+name: lab-e2e
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read, security-events: write}
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: {version: latest}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[dev]"
+      - name: Start lab
+        run: make lab
+      - run: pytest -q -m lab
+      - run: python bench/run.py --no-perf
+      - name: Load lab secrets into env
+        run: grep -E '^RLSENTRY_' lab/lab.env | sed 's/"//g' >> "$GITHUB_ENV"
+      - name: RLSentry (regression gate)
+        uses: ./
+        with:
+          api-url: http://127.0.0.1:54321
+          policy: lab/expected_policy.yaml
+          baseline: .rlsentry-baseline.json
+          fail-on: medium

@@ -1,0 +1,488 @@
+{
+  "generated_at": "2026-12-18T12:12:42+00:00",
+  "profiles": {
+    "audit": {
+      "score": {
+        "ground_truth_cells": 11,
+        "detected": 11,
+        "missed": [],
+        "false_positives": [],
+        "control_cells_tested": 72,
+        "recall": 1.0,
+        "fpr": 0.0,
+        "skipped_or_error": []
+      },
+      "duration_s": 1.12,
+      "http": {
+        "requests": 134,
+        "write_requests": 0,
+        "data_write_requests": 0,
+        "by_method": {
+          "GET": 13,
+          "HEAD": 119,
+          "POST": 2
+        }
+      },
+      "db_diff": {
+        "insert": 0,
+        "update": 0,
+        "delete": 0,
+        "tables_changed": [],
+        "user_metadata_changed": false
+      },
+      "summary": {
+        "findings": 11,
+        "by_severity": {
+          "critical": 1,
+          "high": 10,
+          "medium": 0,
+          "low": 0,
+          "info": 0
+        },
+        "probe_only": 0,
+        "confirmed": 0,
+        "lint_only": 0,
+        "objects_tested": 42,
+        "checks_run": 86
+      }
+    },
+    "dev": {
+      "score": {
+        "ground_truth_cells": 34,
+        "detected": 34,
+        "missed": [],
+        "false_positives": [],
+        "control_cells_tested": 278,
+        "recall": 1.0,
+        "fpr": 0.0,
+        "skipped_or_error": [
+          "s08_org_members:anon.delete",
+          "s08_org_members:anon.update",
+          "s08_org_members:auth.delete_others",
+          "s08_org_members:auth.update_others",
+          "s08_org_members:auth.update_owner_change",
+          "s09_salaries:anon.update",
+          "s09_salaries:auth.update_others",
+          "s11_profiles:anon.delete",
+          "s11_profiles:anon.insert",
+          "s11_profiles:anon.update",
+          "s11_profiles:auth.delete_others",
+          "s11_profiles:auth.insert_spoof",
+          "s11_profiles:auth.update_others",
+          "s11_profiles:auth.update_owner_change",
+          "s19_wallets:anon.delete",
+          "s19_wallets:anon.insert",
+          "s19_wallets:anon.update",
+          "s19_wallets:auth.delete_others",
+          "s19_wallets:auth.insert_spoof",
+          "s19_wallets:auth.update_others",
+          "s19_wallets:auth.update_owner_change",
+          "v08_org_members:anon.delete",
+          "v08_org_members:anon.update",
+          "v08_org_members:auth.delete_others",
+          "v08_org_members:auth.update_others",
+          "v08_org_members:auth.update_owner_change",
+          "v09_salaries:anon.update",
+          "v09_salaries:auth.update_others",
+          "v11_profiles:anon.delete",
+          "v11_profiles:anon.insert",
+          "v11_profiles:anon.update",
+          "v11_profiles:auth.delete_others",
+          "v11_profiles:auth.insert_spoof",
+          "v11_profiles:auth.update_others",
+          "v11_profiles:auth.update_owner_change",
+          "v19_wallets:anon.delete",
+          "v19_wallets:anon.insert",
+          "v19_wallets:anon.update",
+          "v19_wallets:auth.delete_others",
+          "v19_wallets:auth.insert_spoof",
+          "v19_wallets:auth.update_others",
+          "v19_wallets:auth.update_owner_change"
+        ]
+      },
+      "duration_s": 3.06,
+      "http": {
+        "requests": 386,
+        "write_requests": 195,
+        "data_write_requests": 194,
+        "by_method": {
+          "DELETE": 56,
+          "GET": 15,
+          "HEAD": 173,
+          "PATCH": 76,
+          "POST": 65,
+          "PUT": 1
+        }
+      },
+      "db_diff": {
+        "insert": 193,
+        "update": 11,
+        "delete": 169,
+        "tables_changed": [],
+        "user_metadata_changed": false
+      },
+      "summary": {
+        "findings": 34,
+        "by_severity": {
+          "critical": 12,
+          "high": 19,
+          "medium": 3,
+          "low": 0,
+          "info": 0
+        },
+        "probe_only": 6,
+        "confirmed": 27,
+        "lint_only": 6,
+        "objects_tested": 42,
+        "checks_run": 315
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "S01",
+      "title": "RLS 未啟用",
+      "rlsentry_dev": true,
+      "rlsentry_audit": true,
+      "audit_observable": true,
+      "splinter": [
+        "rls_disabled_in_public"
+      ],
+      "probe_only": false
+    },
+    {
+      "id": "S02",
+      "title": "anon 可讀（USING (true) 給 anon）",
+      "rlsentry_dev": true,
+      "rlsentry_audit": true,
+      "audit_observable": true,
+      "splinter": [],
+      "probe_only": true
+    },
+    {
+      "id": "S03",
+      "title": "BOLA：只檢查有登入、沒檢查擁有者",
+      "rlsentry_dev": true,
+      "rlsentry_audit": true,
+      "audit_observable": true,
+      "splinter": [],
+      "probe_only": true
+    },
+    {
+      "id": "S04",
+      "title": "INSERT 沒綁定擁有者，可冒名寫入",
+      "rlsentry_dev": true,
+      "rlsentry_audit": false,
+      "audit_observable": false,
+      "splinter": [
+        "rls_policy_always_true"
+      ],
+      "probe_only": false
+    },
+    {
+      "id": "S05",
+      "title": "共享文件：UPDATE 的 WITH CHECK (true)，可把資料轉給別人",
+      "rlsentry_dev": true,
+      "rlsentry_audit": false,
+      "audit_observable": false,
+      "splinter": [
+        "rls_policy_always_true"
+      ],
+      "probe_only": false
+    },
+    {
+      "id": "S06",
+      "title": "論壇：DELETE USING (true)，可刪別人的留言",
+      "rlsentry_dev": true,
+      "rlsentry_audit": false,
+      "audit_observable": false,
+      "splinter": [
+        "rls_policy_always_true"
+      ],
+      "probe_only": false
+    },
+    {
+      "id": "S07",
+      "title": "用使用者可自改的 user_metadata 判斷管理員",
+      "rlsentry_dev": true,
+      "rlsentry_audit": false,
+      "audit_observable": false,
+      "splinter": [
+        "rls_references_user_metadata"
+      ],
+      "probe_only": false
+    },
+    {
+      "id": "S08",
+      "title": "多租戶：可自行加入任何組織，進而讀到別家資料",
+      "rlsentry_dev": true,
+      "rlsentry_audit": false,
+      "audit_observable": false,
+      "splinter": [],
+      "probe_only": true
+    },
+    {
+      "id": "S09",
+      "title": "SECURITY DEFINER view 繞過 RLS",
+      "rlsentry_dev": true,
+      "rlsentry_audit": true,
+      "audit_observable": true,
+      "splinter": [
+        "security_definer_view"
+      ],
+      "probe_only": false
+    },
+    {
+      "id": "S10",
+      "title": "SECURITY DEFINER 函式開放給 anon",
+      "rlsentry_dev": true,
+      "rlsentry_audit": true,
+      "audit_observable": true,
+      "splinter": [
+        "anon_security_definer_function_executable",
+        "authenticated_security_definer_function_executable"
+      ],
+      "probe_only": false
+    },
+    {
+      "id": "S11",
+      "title": "使用者可以把自己的 is_admin 改成 true",
+      "rlsentry_dev": true,
+      "rlsentry_audit": false,
+      "audit_observable": false,
+      "splinter": [],
+      "probe_only": true
+    },
+    {
+      "id": "S12",
+      "title": "service_role 金鑰被打包進前端",
+      "rlsentry_dev": true,
+      "rlsentry_audit": true,
+      "audit_observable": true,
+      "splinter": [],
+      "probe_only": true
+    },
+    {
+      "id": "S13",
+      "title": "AI 範本常見的「Enable all access」FOR ALL USING (true)",
+      "rlsentry_dev": true,
+      "rlsentry_audit": true,
+      "audit_observable": true,
+      "splinter": [
+        "rls_policy_always_true"
+      ],
+      "probe_only": false
+    },
+    {
+      "id": "S19",
+      "title": "任何人都能呼叫、會改資料的 SECURITY DEFINER 函式（幫任意帳號加點數）",
+      "rlsentry_dev": true,
+      "rlsentry_audit": false,
+      "audit_observable": false,
+      "splinter": [
+        "anon_security_definer_function_executable",
+        "authenticated_security_definer_function_executable"
+      ],
+      "probe_only": false
+    }
+  ],
+  "controls": [
+    {
+      "id": "S01-safe",
+      "title": "安全對照組：RLS 未啟用",
+      "objects": [
+        "s01_notes"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S02-safe",
+      "title": "安全對照組：anon 可讀（USING (true) 給 anon）",
+      "objects": [
+        "s02_messages"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S03-safe",
+      "title": "安全對照組：BOLA：只檢查有登入、沒檢查擁有者",
+      "objects": [
+        "s03_orders"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S04-safe",
+      "title": "安全對照組：INSERT 沒綁定擁有者，可冒名寫入",
+      "objects": [
+        "s04_posts"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S05-safe",
+      "title": "安全對照組：共享文件：UPDATE 的 WITH CHECK (true)，可把資料轉給別人",
+      "objects": [
+        "s05_documents"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S06-safe",
+      "title": "安全對照組：論壇：DELETE USING (true)，可刪別人的留言",
+      "objects": [
+        "s06_comments"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S07-safe",
+      "title": "安全對照組：用使用者可自改的 user_metadata 判斷管理員",
+      "objects": [
+        "s07_invoices"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S08-safe",
+      "title": "安全對照組：多租戶：可自行加入任何組織，進而讀到別家資料",
+      "objects": [
+        "s08_org_members",
+        "s08_orgs",
+        "s08_org_docs"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S09-safe",
+      "title": "安全對照組：SECURITY DEFINER view 繞過 RLS",
+      "objects": [
+        "s09_salary_view"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S10-safe",
+      "title": "安全對照組：SECURITY DEFINER 函式開放給 anon",
+      "objects": [
+        "rpc/s10_list_contacts"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S11-safe",
+      "title": "安全對照組：使用者可以把自己的 is_admin 改成 true",
+      "objects": [
+        "s11_profiles"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S12-safe",
+      "title": "安全對照組：service_role 金鑰被打包進前端",
+      "objects": [
+        "bundle/safe"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S13-safe",
+      "title": "安全對照組：AI 範本常見的「Enable all access」FOR ALL USING (true)",
+      "objects": [
+        "s13_todos"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "S19-safe",
+      "title": "安全對照組：任何人都能呼叫、會改資料的 SECURITY DEFINER 函式（幫任意帳號加點數）",
+      "objects": [
+        "s19_wallets",
+        "rpc/s19_grant_credits"
+      ],
+      "rlsentry_flags": [],
+      "splinter": [
+        "anon_security_definer_function_executable",
+        "authenticated_security_definer_function_executable"
+      ]
+    },
+    {
+      "id": "C14",
+      "title": "有開 RLS 但沒有任何 policy（鎖死，不是漏洞）",
+      "objects": [
+        "x14_audit_log"
+      ],
+      "rlsentry_flags": [],
+      "splinter": [
+        "rls_enabled_no_policy"
+      ]
+    },
+    {
+      "id": "C15",
+      "title": "刻意公開的商品目錄",
+      "objects": [
+        "c15_products"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "C16",
+      "title": "刻意公開的統計函式",
+      "objects": [
+        "rpc/c16_public_stats"
+      ],
+      "rlsentry_flags": [],
+      "splinter": []
+    },
+    {
+      "id": "C18",
+      "title": "UPDATE/DELETE 寫 (true) 但 SELECT 只限本人（無法利用，splinter 仍警告）",
+      "objects": [
+        "x18_drafts"
+      ],
+      "rlsentry_flags": [],
+      "splinter": [
+        "rls_policy_always_true"
+      ]
+    },
+    {
+      "id": "C17",
+      "title": "匿名可送出、不可讀回的意見表單",
+      "objects": [
+        "c17_feedback"
+      ],
+      "rlsentry_flags": [],
+      "splinter": [
+        "rls_policy_always_true"
+      ]
+    }
+  ],
+  "perf_50_tables": {
+    "audit": {
+      "seconds": 1.15,
+      "tables": 50,
+      "requests": 155,
+      "findings": 0
+    },
+    "dev": {
+      "seconds": 4.21,
+      "tables": 50,
+      "requests": 607,
+      "findings": 0
+    }
+  }
+}

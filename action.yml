@@ -1,0 +1,52 @@
+name: RLSentry
+description: Authorization regression test for Supabase. Fails the build when a change opens a new access-control hole.
+branding: {icon: shield, color: green}
+inputs:
+  profile: {description: "audit | dev | ci", default: ci}
+  api-url: {description: Supabase API URL, required: true}
+  app-url: {description: Deployed front-end URL to recon (optional), default: ""}
+  policy: {description: Expected policy YAML, default: ""}
+  baseline: {description: findings.json of accepted findings; only new ones fail, default: ""}
+  fail-on: {description: "critical | high | medium | low", default: high}
+  include: {description: Only objects matching this regex, default: ""}
+  upload-sarif: {description: Upload results to GitHub code scanning, default: "true"}
+  # secrets come in through env: RLSENTRY_ANON_KEY, RLSENTRY_DB_URL, RLSENTRY_USER_{A,B}_{EMAIL,PASSWORD}
+outputs:
+  findings: {description: Number of findings, value: "${{ steps.scan.outputs.findings }}"}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with: {python-version: "3.12"}
+    - shell: bash
+      run: pip install --quiet "$GITHUB_ACTION_PATH"
+    - id: scan
+      shell: bash
+      # inputs are passed as env vars, never interpolated into the script (no script injection)
+      env:
+        IN_PROFILE: ${{ inputs.profile }}
+        IN_API: ${{ inputs.api-url }}
+        IN_APP: ${{ inputs.app-url }}
+        IN_POLICY: ${{ inputs.policy }}
+        IN_BASELINE: ${{ inputs.baseline }}
+        IN_FAIL: ${{ inputs.fail-on }}
+        IN_INCLUDE: ${{ inputs.include }}
+      run: |
+        args=(scan --profile "$IN_PROFILE" --api-url "$IN_API" --out rlsentry-out --fail-on "$IN_FAIL")
+        [ -n "$IN_APP" ] && args=(scan "$IN_APP" "${args[@]:1}")
+        [ -n "$IN_POLICY" ] && args+=(--policy "$IN_POLICY")
+        [ -n "$IN_BASELINE" ] && args+=(--baseline "$IN_BASELINE")
+        [ -n "$IN_INCLUDE" ] && args+=(--include "$IN_INCLUDE")
+        set +e; rlsentry "${args[@]}"; code=$?; set -e
+        echo "exit=$code" >> "$GITHUB_OUTPUT"
+        echo "findings=$(python -c 'import json;print(json.load(open("rlsentry-out/findings.json"))["summary"]["findings"])' 2>/dev/null || echo 0)" >> "$GITHUB_OUTPUT"
+        cat rlsentry-out/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+    - if: ${{ inputs.upload-sarif == 'true' && always() }}
+      uses: github/codeql-action/upload-sarif@v3
+      with: {sarif_file: rlsentry-out/rlsentry.sarif, category: rlsentry}
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with: {name: rlsentry-report, path: rlsentry-out/}
+    - shell: bash
+      env: {SCAN_EXIT: "${{ steps.scan.outputs.exit }}"}
+      run: exit "${SCAN_EXIT:-2}"

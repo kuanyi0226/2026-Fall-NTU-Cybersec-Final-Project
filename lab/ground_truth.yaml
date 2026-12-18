@@ -1,0 +1,84 @@
+# Answer key for the benchmark. A "cell" is <object>:<check>.
+# Everything RLSentry tests that is NOT listed here is a control cell:
+# reporting it counts as a false positive.
+scenarios:
+  - id: S01
+    title: RLS 未啟用
+    vulnerable: [v01_notes]
+    control: [s01_notes]
+    cells: [v01_notes:anon.select, v01_notes:anon.insert, v01_notes:anon.update, v01_notes:anon.delete,
+            v01_notes:auth.select_others, v01_notes:auth.insert_spoof, v01_notes:auth.update_others,
+            v01_notes:auth.update_owner_change, v01_notes:auth.delete_others]
+  - id: S02
+    title: anon 可讀（USING (true) 給 anon）
+    vulnerable: [v02_messages]
+    control: [s02_messages]
+    cells: [v02_messages:anon.select]
+  - id: S03
+    title: BOLA：只檢查有登入、沒檢查擁有者
+    vulnerable: [v03_orders]
+    control: [s03_orders]
+    cells: [v03_orders:auth.select_others]
+  - id: S04
+    title: INSERT 沒綁定擁有者，可冒名寫入
+    vulnerable: [v04_posts]
+    control: [s04_posts]
+    cells: [v04_posts:auth.insert_spoof]
+  - id: S05
+    title: 共享文件：UPDATE 的 WITH CHECK (true)，可把資料轉給別人
+    vulnerable: [v05_documents]
+    control: [s05_documents]
+    cells: [v05_documents:auth.update_owner_change]
+  - id: S06
+    title: 論壇：DELETE USING (true)，可刪別人的留言
+    vulnerable: [v06_comments]
+    control: [s06_comments]
+    cells: [v06_comments:auth.delete_others]
+  - id: S07
+    title: 用使用者可自改的 user_metadata 判斷管理員
+    vulnerable: [v07_invoices]
+    control: [s07_invoices]
+    cells: [v07_invoices:auth.metadata_escalation]
+  - id: S08
+    title: 多租戶：可自行加入任何組織，進而讀到別家資料
+    vulnerable: [v08_org_members, v08_orgs, v08_org_docs]
+    control: [s08_org_members, s08_orgs, s08_org_docs]
+    cells: [v08_org_members:auth.insert, v08_orgs:auth.tenant_escape, v08_org_docs:auth.tenant_escape]
+  - id: S09
+    title: SECURITY DEFINER view 繞過 RLS
+    vulnerable: [v09_salary_view]
+    control: [s09_salary_view]
+    cells: [v09_salary_view:anon.select, v09_salary_view:auth.select_others]
+  - id: S10
+    title: SECURITY DEFINER 函式開放給 anon
+    vulnerable: [rpc/v10_list_contacts]
+    control: [rpc/s10_list_contacts]
+    cells: [rpc/v10_list_contacts:rpc.anon, rpc/v10_list_contacts:rpc.auth_others]
+  - id: S11
+    title: 使用者可以把自己的 is_admin 改成 true
+    vulnerable: [v11_profiles]
+    control: [s11_profiles]
+    cells: [v11_profiles:auth.update_protected]
+  - id: S12
+    title: service_role 金鑰被打包進前端
+    vulnerable: [bundle/vuln]
+    control: [bundle/safe]
+    cells: [bundle:recon.secret_key]
+  - id: S13
+    title: AI 範本常見的「Enable all access」FOR ALL USING (true)
+    vulnerable: [v13_todos]
+    control: [s13_todos]
+    cells: [v13_todos:anon.select, v13_todos:anon.insert, v13_todos:anon.update, v13_todos:anon.delete,
+            v13_todos:auth.select_others, v13_todos:auth.insert_spoof, v13_todos:auth.update_others,
+            v13_todos:auth.update_owner_change, v13_todos:auth.delete_others]
+  - id: S19
+    title: 任何人都能呼叫、會改資料的 SECURITY DEFINER 函式（幫任意帳號加點數）
+    vulnerable: [v19_wallets, rpc/v19_grant_credits]
+    control: [s19_wallets, rpc/s19_grant_credits]
+    cells: [rpc/v19_grant_credits:rpc.anon_side_effect]
+controls_only:
+  - {id: C14, title: 有開 RLS 但沒有任何 policy（鎖死，不是漏洞）, objects: [x14_audit_log]}
+  - {id: C15, title: 刻意公開的商品目錄, objects: [c15_products]}
+  - {id: C16, title: 刻意公開的統計函式, objects: [rpc/c16_public_stats]}
+  - {id: C18, title: UPDATE/DELETE 寫 (true) 但 SELECT 只限本人（無法利用，splinter 仍警告）, objects: [x18_drafts]}
+  - {id: C17, title: 匿名可送出、不可讀回的意見表單, objects: [c17_feedback]}

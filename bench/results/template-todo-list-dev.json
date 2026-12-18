@@ -1,0 +1,250 @@
+{
+  "tool": "rlsentry",
+  "version": "0.1.0",
+  "target": "http://127.0.0.1:54321",
+  "profile": "dev",
+  "started_at": "2026-12-18T12:10:46+00:00",
+  "duration_s": 0.69,
+  "summary": {
+    "findings": 0,
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "probe_only": 0,
+    "confirmed": 0,
+    "lint_only": 0,
+    "objects_tested": 1,
+    "checks_run": 10
+  },
+  "findings": [],
+  "observations": [
+    {
+      "object": "todos",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/todos",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "todos:anon.select"
+    },
+    {
+      "object": "todos",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/todos",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "todos:auth.select_others"
+    },
+    {
+      "object": "todos",
+      "check": "anon.insert",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "insert as anon, owner=a1111111-1111-4111-8111-111111111111",
+      "evidence": {
+        "method": "POST",
+        "path": "/rest/v1/todos",
+        "body": {
+          "id": 4353939566766,
+          "user_id": "a1111111-1111-4111-8111-111111111111"
+        },
+        "status": 401,
+        "verified_by": "database",
+        "as": "anon"
+      },
+      "cell": "todos:anon.insert"
+    },
+    {
+      "object": "todos",
+      "check": "auth.insert_spoof",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "insert as user_a, owner=b2222222-2222-4222-8222-222222222222",
+      "evidence": {
+        "method": "POST",
+        "path": "/rest/v1/todos",
+        "body": {
+          "id": 2673578732459,
+          "user_id": "b2222222-2222-4222-8222-222222222222"
+        },
+        "status": 403,
+        "verified_by": "database",
+        "as": "user_a"
+      },
+      "cell": "todos:auth.insert_spoof"
+    },
+    {
+      "object": "todos",
+      "check": "anon.update",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon modifies a row",
+      "evidence": {
+        "method": "PATCH",
+        "path": "/rest/v1/todos",
+        "query": {
+          "id": "eq.6510922394455"
+        },
+        "body": {
+          "task": "rlsentry-modified"
+        },
+        "status": 204,
+        "verified_by": "database",
+        "as": "anon"
+      },
+      "cell": "todos:anon.update"
+    },
+    {
+      "object": "todos",
+      "check": "anon.delete",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon deletes a row",
+      "evidence": {
+        "method": "DELETE",
+        "path": "/rest/v1/todos",
+        "query": {
+          "id": "eq.7395292443239"
+        },
+        "status": 204,
+        "verified_by": "database",
+        "as": "anon"
+      },
+      "cell": "todos:anon.delete"
+    },
+    {
+      "object": "todos",
+      "check": "auth.update_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A modifies user B's row",
+      "evidence": {
+        "method": "PATCH",
+        "path": "/rest/v1/todos",
+        "query": {
+          "id": "eq.9265185334377"
+        },
+        "body": {
+          "task": "rlsentry-modified"
+        },
+        "status": 204,
+        "verified_by": "database",
+        "as": "user_a"
+      },
+      "cell": "todos:auth.update_others"
+    },
+    {
+      "object": "todos",
+      "check": "auth.update_owner_change",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A hands their row over to user B",
+      "evidence": {
+        "method": "PATCH",
+        "path": "/rest/v1/todos",
+        "query": {
+          "id": "eq.6999287255997"
+        },
+        "body": {
+          "user_id": "b2222222-2222-4222-8222-222222222222"
+        },
+        "status": 403,
+        "verified_by": "database",
+        "as": "user_a"
+      },
+      "cell": "todos:auth.update_owner_change"
+    },
+    {
+      "object": "todos",
+      "check": "auth.delete_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A deletes user B's row",
+      "evidence": {
+        "method": "DELETE",
+        "path": "/rest/v1/todos",
+        "query": {
+          "id": "eq.6274012328206"
+        },
+        "status": 204,
+        "verified_by": "database",
+        "as": "user_a"
+      },
+      "cell": "todos:auth.delete_others"
+    },
+    {
+      "object": "todos",
+      "check": "auth.metadata_escalation",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A edits their own user_metadata, then re-reads other users' rows",
+      "evidence": {
+        "metadata": {
+          "role": "admin",
+          "is_admin": true,
+          "admin": true,
+          "user_role": "admin"
+        },
+        "before_count": 0,
+        "method": "HEAD",
+        "path": "/rest/v1/todos",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "todos:auth.metadata_escalation"
+    }
+  ],
+  "lints": [],
+  "lint_only": [],
+  "stats": {
+    "discovery": {
+      "source": "openapi",
+      "relations": 1,
+      "rpcs": 0
+    },
+    "policy": "built-in conservative default",
+    "whitebox": "splinter",
+    "canaries_removed_at_end": 6,
+    "http": {
+      "requests": 19,
+      "write_requests": 8,
+      "data_write_requests": 7,
+      "by_method": {
+        "DELETE": 2,
+        "GET": 3,
+        "HEAD": 5,
+        "PATCH": 3,
+        "POST": 5,
+        "PUT": 1
+      }
+    }
+  },
+  "notes": []
+}

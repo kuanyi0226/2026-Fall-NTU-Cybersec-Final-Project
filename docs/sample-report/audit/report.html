@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>RLSentry report · http://127.0.0.1:5173/ -&gt; http://127.0.0.1:54321</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --mute:#6b6b66; --line:#e4e3de;
+          --crit:#b42318; --high:#d9480f; --med:#b7791f; --low:#2f6f9f; --ok:#2b8a3e; --okbg:#e9f5ec;
+          --vulnbg:#fdecea; --skip:#f1f1ee; --code:#f3f2ee; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 -apple-system, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+         background:var(--bg); color:var(--ink); }
+  main { max-width:1180px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size:19px; margin:36px 0 12px; }
+  .sub { color:var(--mute); margin:0 0 20px; word-break:break-all; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .tile b { display:block; font-size:28px; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .tile span { color:var(--mute); font-size:13px; }
+  .tile.crit b { color:var(--crit); } .tile.high b { color:var(--high); } .tile.med b { color:var(--med); }
+  table.matrix { border-collapse:separate; border-spacing:2px; font-size:12.5px; background:var(--card);
+                 border:1px solid var(--line); border-radius:10px; padding:8px; display:block; overflow-x:auto; }
+  .matrix th { font-weight:600; color:var(--mute); padding:4px 6px; white-space:nowrap; }
+  .matrix th.obj { text-align:left; font-family:ui-monospace, Menlo, monospace; color:var(--ink); font-weight:500; }
+  .matrix td { width:58px; height:24px; text-align:center; border-radius:4px; }
+  td.vuln { background:var(--crit); color:#fff; font-weight:700; }
+  td.ok { background:var(--okbg); color:var(--ok); }
+  td.ok-allowed { background:#e8f0f8; color:var(--low); }
+  td.skip { background:var(--skip); color:#aaa; }
+  .legend { color:var(--mute); font-size:13px; margin:8px 0 0; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin:0 4px 0 12px; }
+  .finding { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--line);
+             border-radius:10px; padding:16px 18px; margin:0 0 14px; }
+  .finding.critical { border-left-color:var(--crit); } .finding.high { border-left-color:var(--high); }
+  .finding.medium { border-left-color:var(--med); } .finding.low { border-left-color:var(--low); }
+  .finding h3 { margin:0 0 2px; font-size:16px; }
+  .meta { color:var(--mute); font-size:13px; margin:0 0 10px; }
+  .badge { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px;
+           text-transform:uppercase; letter-spacing:.03em; margin-right:6px; color:#fff; }
+  .b-critical { background:var(--crit); } .b-high { background:var(--high); } .b-medium { background:var(--med); }
+  .b-low,.b-info { background:var(--low); }
+  .src { background:#ece9ff; color:#4b3fb5; } .src-confirmed { background:#e7f0e9; color:var(--ok); }
+  .src-recon { background:#fff1e0; color:#9a4d00; } .src-probe { background:#eef1f5; color:#44546a; }
+  code, pre { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12.5px; }
+  pre { background:var(--code); border-radius:8px; padding:10px 12px; overflow-x:auto; margin:6px 0 0; white-space:pre-wrap; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:800px) { .grid2 { grid-template-columns:1fr; } }
+  .label { font-size:12px; font-weight:700; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; margin-top:10px; }
+  ul.plain { padding-left:18px; margin:6px 0; }
+  .empty { background:var(--okbg); color:var(--ok); border-radius:10px; padding:14px 18px; }
+  footer { color:var(--mute); font-size:12.5px; margin-top:40px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>RLSentry 授權測試報告</h1>
+  <p class="sub">http://127.0.0.1:5173/ -&gt; http://127.0.0.1:54321 · profile <b>audit</b> · 2026-12-18T15:26:41+00:00 · 0.97 s</p>
+
+  <div class="tiles">
+    <div class="tile crit"><b>1</b><span>Critical</span></div>
+    <div class="tile high"><b>10</b><span>High</span></div>
+    <div class="tile med"><b>0</b><span>Medium</span></div>
+    <div class="tile"><b>—</b><span>白箱比對未執行（audit 不連資料庫，無法跑 splinter）</span></div>
+    <div class="tile"><b>86</b><span>checks run / 42 objects</span></div>
+    <div class="tile"><b>0</b><span>資料寫入請求數</span></div>
+  </div>
+
+  <h2>存取矩陣</h2>
+  <table class="matrix">
+    <tr><th></th><th title="anon.select">anon 讀</th><th title="auth.select_others">讀他人</th><th title="auth.select_cross_tenant">跨租戶讀</th><th title="rpc.anon">函式 anon</th><th title="rpc.auth_others">函式 他人</th></tr>
+    <tr><th class="obj">c15_products</th>
+      <td class="ok-allowed" title="c15_products · anon.select · ok-allowed">○</td>
+      <td class="" title="c15_products · auth.select_others · not tested"></td>
+      <td class="" title="c15_products · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="c15_products · rpc.anon · not tested"></td>
+      <td class="" title="c15_products · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">c17_feedback</th>
+      <td class="ok" title="c17_feedback · anon.select · ok">✓</td>
+      <td class="" title="c17_feedback · auth.select_others · not tested"></td>
+      <td class="" title="c17_feedback · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="c17_feedback · rpc.anon · not tested"></td>
+      <td class="" title="c17_feedback · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">rpc/c16_public_stats</th>
+      <td class="" title="rpc/c16_public_stats · anon.select · not tested"></td>
+      <td class="" title="rpc/c16_public_stats · auth.select_others · not tested"></td>
+      <td class="" title="rpc/c16_public_stats · auth.select_cross_tenant · not tested"></td>
+      <td class="ok-allowed" title="rpc/c16_public_stats · rpc.anon · ok-allowed">○</td>
+      <td class="" title="rpc/c16_public_stats · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">rpc/s10_list_contacts</th>
+      <td class="" title="rpc/s10_list_contacts · anon.select · not tested"></td>
+      <td class="" title="rpc/s10_list_contacts · auth.select_others · not tested"></td>
+      <td class="" title="rpc/s10_list_contacts · auth.select_cross_tenant · not tested"></td>
+      <td class="ok" title="rpc/s10_list_contacts · rpc.anon · ok">✓</td>
+      <td class="ok" title="rpc/s10_list_contacts · rpc.auth_others · ok">✓</td>
+</tr>
+    <tr><th class="obj">rpc/s19_grant_credits</th>
+      <td class="" title="rpc/s19_grant_credits · anon.select · not tested"></td>
+      <td class="" title="rpc/s19_grant_credits · auth.select_others · not tested"></td>
+      <td class="" title="rpc/s19_grant_credits · auth.select_cross_tenant · not tested"></td>
+      <td class="ok" title="rpc/s19_grant_credits · rpc.anon · ok">✓</td>
+      <td class="ok" title="rpc/s19_grant_credits · rpc.auth_others · ok">✓</td>
+</tr>
+    <tr><th class="obj">rpc/v10_list_contacts</th>
+      <td class="" title="rpc/v10_list_contacts · anon.select · not tested"></td>
+      <td class="" title="rpc/v10_list_contacts · auth.select_others · not tested"></td>
+      <td class="" title="rpc/v10_list_contacts · auth.select_cross_tenant · not tested"></td>
+      <td class="vuln" title="rpc/v10_list_contacts · rpc.anon · vuln">✗</td>
+      <td class="vuln" title="rpc/v10_list_contacts · rpc.auth_others · vuln">✗</td>
+</tr>
+    <tr><th class="obj">rpc/v19_grant_credits</th>
+      <td class="" title="rpc/v19_grant_credits · anon.select · not tested"></td>
+      <td class="" title="rpc/v19_grant_credits · auth.select_others · not tested"></td>
+      <td class="" title="rpc/v19_grant_credits · auth.select_cross_tenant · not tested"></td>
+      <td class="ok" title="rpc/v19_grant_credits · rpc.anon · ok">✓</td>
+      <td class="ok" title="rpc/v19_grant_credits · rpc.auth_others · ok">✓</td>
+</tr>
+    <tr><th class="obj">s01_notes</th>
+      <td class="ok" title="s01_notes · anon.select · ok">✓</td>
+      <td class="ok" title="s01_notes · auth.select_others · ok">✓</td>
+      <td class="" title="s01_notes · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s01_notes · rpc.anon · not tested"></td>
+      <td class="" title="s01_notes · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s02_messages</th>
+      <td class="ok" title="s02_messages · anon.select · ok">✓</td>
+      <td class="ok" title="s02_messages · auth.select_others · ok">✓</td>
+      <td class="" title="s02_messages · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s02_messages · rpc.anon · not tested"></td>
+      <td class="" title="s02_messages · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s03_orders</th>
+      <td class="ok" title="s03_orders · anon.select · ok">✓</td>
+      <td class="ok" title="s03_orders · auth.select_others · ok">✓</td>
+      <td class="" title="s03_orders · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s03_orders · rpc.anon · not tested"></td>
+      <td class="" title="s03_orders · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s04_posts</th>
+      <td class="ok" title="s04_posts · anon.select · ok">✓</td>
+      <td class="ok" title="s04_posts · auth.select_others · ok">✓</td>
+      <td class="" title="s04_posts · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s04_posts · rpc.anon · not tested"></td>
+      <td class="" title="s04_posts · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s05_documents</th>
+      <td class="ok" title="s05_documents · anon.select · ok">✓</td>
+      <td class="ok-allowed" title="s05_documents · auth.select_others · ok-allowed">○</td>
+      <td class="" title="s05_documents · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s05_documents · rpc.anon · not tested"></td>
+      <td class="" title="s05_documents · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s06_comments</th>
+      <td class="ok" title="s06_comments · anon.select · ok">✓</td>
+      <td class="ok-allowed" title="s06_comments · auth.select_others · ok-allowed">○</td>
+      <td class="" title="s06_comments · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s06_comments · rpc.anon · not tested"></td>
+      <td class="" title="s06_comments · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s07_invoices</th>
+      <td class="ok" title="s07_invoices · anon.select · ok">✓</td>
+      <td class="ok" title="s07_invoices · auth.select_others · ok">✓</td>
+      <td class="" title="s07_invoices · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s07_invoices · rpc.anon · not tested"></td>
+      <td class="" title="s07_invoices · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s08_org_docs</th>
+      <td class="ok" title="s08_org_docs · anon.select · ok">✓</td>
+      <td class="" title="s08_org_docs · auth.select_others · not tested"></td>
+      <td class="ok" title="s08_org_docs · auth.select_cross_tenant · ok">✓</td>
+      <td class="" title="s08_org_docs · rpc.anon · not tested"></td>
+      <td class="" title="s08_org_docs · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s08_org_members</th>
+      <td class="ok" title="s08_org_members · anon.select · ok">✓</td>
+      <td class="ok" title="s08_org_members · auth.select_others · ok">✓</td>
+      <td class="" title="s08_org_members · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s08_org_members · rpc.anon · not tested"></td>
+      <td class="" title="s08_org_members · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s08_orgs</th>
+      <td class="ok" title="s08_orgs · anon.select · ok">✓</td>
+      <td class="" title="s08_orgs · auth.select_others · not tested"></td>
+      <td class="ok" title="s08_orgs · auth.select_cross_tenant · ok">✓</td>
+      <td class="" title="s08_orgs · rpc.anon · not tested"></td>
+      <td class="" title="s08_orgs · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s09_salaries</th>
+      <td class="ok" title="s09_salaries · anon.select · ok">✓</td>
+      <td class="ok" title="s09_salaries · auth.select_others · ok">✓</td>
+      <td class="" title="s09_salaries · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s09_salaries · rpc.anon · not tested"></td>
+      <td class="" title="s09_salaries · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s09_salary_view</th>
+      <td class="ok" title="s09_salary_view · anon.select · ok">✓</td>
+      <td class="ok" title="s09_salary_view · auth.select_others · ok">✓</td>
+      <td class="" title="s09_salary_view · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s09_salary_view · rpc.anon · not tested"></td>
+      <td class="" title="s09_salary_view · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s10_contacts</th>
+      <td class="ok" title="s10_contacts · anon.select · ok">✓</td>
+      <td class="ok" title="s10_contacts · auth.select_others · ok">✓</td>
+      <td class="" title="s10_contacts · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s10_contacts · rpc.anon · not tested"></td>
+      <td class="" title="s10_contacts · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s11_profiles</th>
+      <td class="ok" title="s11_profiles · anon.select · ok">✓</td>
+      <td class="ok" title="s11_profiles · auth.select_others · ok">✓</td>
+      <td class="" title="s11_profiles · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s11_profiles · rpc.anon · not tested"></td>
+      <td class="" title="s11_profiles · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s13_todos</th>
+      <td class="ok" title="s13_todos · anon.select · ok">✓</td>
+      <td class="ok" title="s13_todos · auth.select_others · ok">✓</td>
+      <td class="" title="s13_todos · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s13_todos · rpc.anon · not tested"></td>
+      <td class="" title="s13_todos · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">s19_wallets</th>
+      <td class="ok" title="s19_wallets · anon.select · ok">✓</td>
+      <td class="ok" title="s19_wallets · auth.select_others · ok">✓</td>
+      <td class="" title="s19_wallets · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="s19_wallets · rpc.anon · not tested"></td>
+      <td class="" title="s19_wallets · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v01_notes</th>
+      <td class="vuln" title="v01_notes · anon.select · vuln">✗</td>
+      <td class="vuln" title="v01_notes · auth.select_others · vuln">✗</td>
+      <td class="" title="v01_notes · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v01_notes · rpc.anon · not tested"></td>
+      <td class="" title="v01_notes · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v02_messages</th>
+      <td class="vuln" title="v02_messages · anon.select · vuln">✗</td>
+      <td class="ok" title="v02_messages · auth.select_others · ok">✓</td>
+      <td class="" title="v02_messages · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v02_messages · rpc.anon · not tested"></td>
+      <td class="" title="v02_messages · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v03_orders</th>
+      <td class="ok" title="v03_orders · anon.select · ok">✓</td>
+      <td class="vuln" title="v03_orders · auth.select_others · vuln">✗</td>
+      <td class="" title="v03_orders · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v03_orders · rpc.anon · not tested"></td>
+      <td class="" title="v03_orders · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v04_posts</th>
+      <td class="ok" title="v04_posts · anon.select · ok">✓</td>
+      <td class="ok" title="v04_posts · auth.select_others · ok">✓</td>
+      <td class="" title="v04_posts · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v04_posts · rpc.anon · not tested"></td>
+      <td class="" title="v04_posts · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v05_documents</th>
+      <td class="ok" title="v05_documents · anon.select · ok">✓</td>
+      <td class="ok-allowed" title="v05_documents · auth.select_others · ok-allowed">○</td>
+      <td class="" title="v05_documents · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v05_documents · rpc.anon · not tested"></td>
+      <td class="" title="v05_documents · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v06_comments</th>
+      <td class="ok" title="v06_comments · anon.select · ok">✓</td>
+      <td class="ok-allowed" title="v06_comments · auth.select_others · ok-allowed">○</td>
+      <td class="" title="v06_comments · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v06_comments · rpc.anon · not tested"></td>
+      <td class="" title="v06_comments · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v07_invoices</th>
+      <td class="ok" title="v07_invoices · anon.select · ok">✓</td>
+      <td class="ok" title="v07_invoices · auth.select_others · ok">✓</td>
+      <td class="" title="v07_invoices · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v07_invoices · rpc.anon · not tested"></td>
+      <td class="" title="v07_invoices · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v08_org_docs</th>
+      <td class="ok" title="v08_org_docs · anon.select · ok">✓</td>
+      <td class="" title="v08_org_docs · auth.select_others · not tested"></td>
+      <td class="ok" title="v08_org_docs · auth.select_cross_tenant · ok">✓</td>
+      <td class="" title="v08_org_docs · rpc.anon · not tested"></td>
+      <td class="" title="v08_org_docs · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v08_org_members</th>
+      <td class="ok" title="v08_org_members · anon.select · ok">✓</td>
+      <td class="ok" title="v08_org_members · auth.select_others · ok">✓</td>
+      <td class="" title="v08_org_members · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v08_org_members · rpc.anon · not tested"></td>
+      <td class="" title="v08_org_members · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v08_orgs</th>
+      <td class="ok" title="v08_orgs · anon.select · ok">✓</td>
+      <td class="" title="v08_orgs · auth.select_others · not tested"></td>
+      <td class="ok" title="v08_orgs · auth.select_cross_tenant · ok">✓</td>
+      <td class="" title="v08_orgs · rpc.anon · not tested"></td>
+      <td class="" title="v08_orgs · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v09_salaries</th>
+      <td class="ok" title="v09_salaries · anon.select · ok">✓</td>
+      <td class="ok" title="v09_salaries · auth.select_others · ok">✓</td>
+      <td class="" title="v09_salaries · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v09_salaries · rpc.anon · not tested"></td>
+      <td class="" title="v09_salaries · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v09_salary_view</th>
+      <td class="vuln" title="v09_salary_view · anon.select · vuln">✗</td>
+      <td class="vuln" title="v09_salary_view · auth.select_others · vuln">✗</td>
+      <td class="" title="v09_salary_view · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v09_salary_view · rpc.anon · not tested"></td>
+      <td class="" title="v09_salary_view · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v10_contacts</th>
+      <td class="ok" title="v10_contacts · anon.select · ok">✓</td>
+      <td class="ok" title="v10_contacts · auth.select_others · ok">✓</td>
+      <td class="" title="v10_contacts · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v10_contacts · rpc.anon · not tested"></td>
+      <td class="" title="v10_contacts · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v11_profiles</th>
+      <td class="ok" title="v11_profiles · anon.select · ok">✓</td>
+      <td class="ok" title="v11_profiles · auth.select_others · ok">✓</td>
+      <td class="" title="v11_profiles · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v11_profiles · rpc.anon · not tested"></td>
+      <td class="" title="v11_profiles · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v13_todos</th>
+      <td class="vuln" title="v13_todos · anon.select · vuln">✗</td>
+      <td class="vuln" title="v13_todos · auth.select_others · vuln">✗</td>
+      <td class="" title="v13_todos · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v13_todos · rpc.anon · not tested"></td>
+      <td class="" title="v13_todos · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">v19_wallets</th>
+      <td class="ok" title="v19_wallets · anon.select · ok">✓</td>
+      <td class="ok" title="v19_wallets · auth.select_others · ok">✓</td>
+      <td class="" title="v19_wallets · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="v19_wallets · rpc.anon · not tested"></td>
+      <td class="" title="v19_wallets · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">x14_audit_log</th>
+      <td class="ok" title="x14_audit_log · anon.select · ok">✓</td>
+      <td class="ok" title="x14_audit_log · auth.select_others · ok">✓</td>
+      <td class="" title="x14_audit_log · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="x14_audit_log · rpc.anon · not tested"></td>
+      <td class="" title="x14_audit_log · rpc.auth_others · not tested"></td>
+</tr>
+    <tr><th class="obj">x18_drafts</th>
+      <td class="ok" title="x18_drafts · anon.select · ok">✓</td>
+      <td class="ok" title="x18_drafts · auth.select_others · ok">✓</td>
+      <td class="" title="x18_drafts · auth.select_cross_tenant · not tested"></td>
+      <td class="" title="x18_drafts · rpc.anon · not tested"></td>
+      <td class="" title="x18_drafts · rpc.auth_others · not tested"></td>
+</tr>
+  </table>
+  <p class="legend"><i style="background:var(--crit)"></i>違反預期政策 <i style="background:var(--okbg)"></i>正確拒絕 <i style="background:#e8f0f8"></i>預期內允許 <i style="background:var(--skip)"></i>略過</p>
+
+  <h2>發現（11）</h2>
+  <section class="finding critical">
+    <h3><span class="badge b-critical">critical</span>A service_role / secret key is shipped to the browser</h3>
+    <p class="meta">service_role 萬能金鑰被打包進前端 · <code>bundle</code> · KEY-SECRET-IN-BUNDLE ·
+      <span class="badge src src-recon">recon</span></p>
+    <div>This key bypasses Row-Level Security entirely. Anyone who opens DevTools owns the database. 1 scripts scanned; keys found: [&#39;service_role&#39;]</div>
+<p class="meta">預期：—　實際：allowed</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>（見證據）</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "keys": [
+    {
+      "file": "/assets/index-60f9a4cb.js",
+      "key": "eyJ\u202681IU (JWT role=service_role, masked)",
+      "kind": "service_role"
+    }
+  ],
+  "scripts": [
+    "/assets/index-60f9a4cb.js"
+  ]
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>-- not a SQL problem: rotate the leaked key NOW (Dashboard &gt; Settings &gt; API keys),
+-- then make sure only the anon / publishable key is used in front-end code.</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>A database function returns data to anonymous users</h3>
+    <p class="meta">未登入就能透過函式拿到資料 · <code>rpc/v10_list_contacts</code> · RPC-ANON-DATA ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>A SECURITY DEFINER function runs as its owner and ignores RLS. function returns 5 rows to anon</div>
+<p class="meta">預期：—　實際：5 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I http://127.0.0.1:54321/rest/v1/rpc/v10_list_contacts \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $SUPABASE_ANON_KEY&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "anon",
+  "count": 5,
+  "method": "HEAD",
+  "path": "/rest/v1/rpc/v10_list_contacts",
+  "status": 200
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>alter function public.&#34;v10_list_contacts&#34; security invoker;
+-- or, if it must stay SECURITY DEFINER:
+revoke execute on function public.&#34;v10_list_contacts&#34; from anon, authenticated, public;</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>A database function returns other users&#39; rows</h3>
+    <p class="meta">函式會回傳別人的資料 · <code>rpc/v10_list_contacts</code> · RPC-BOLA ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>A SECURITY DEFINER function runs as its owner and ignores RLS. function returns other users&#39; rows to user A</div>
+<p class="meta">預期：—　實際：3 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/rpc/v10_list_contacts?user_id=neq.a1111111-1111-4111-8111-111111111111&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $USER_A_TOKEN&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "user_a",
+  "count": 3,
+  "method": "HEAD",
+  "path": "/rest/v1/rpc/v10_list_contacts",
+  "query": {
+    "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+  },
+  "status": 200
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>alter function public.&#34;v10_list_contacts&#34; security invoker;
+-- or, if it must stay SECURITY DEFINER:
+revoke execute on function public.&#34;v10_list_contacts&#34; from anon, authenticated, public;</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>Anonymous users can read rows</h3>
+    <p class="meta">未登入就能讀取資料 · <code>v01_notes</code> · RLS-ANON-READ ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none</div>
+<p class="meta">預期：anon select: none　實際：5 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/v01_notes?limit=1&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $SUPABASE_ANON_KEY&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "anon",
+  "count": 5,
+  "method": "HEAD",
+  "path": "/rest/v1/v01_notes",
+  "query": {
+    "limit": "1"
+  },
+  "status": 206
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>alter table public.&#34;v01_notes&#34; enable row level security;
+-- remove every policy that grants this to anon / public, e.g.
+-- drop policy &#34;&lt;name&gt;&#34; on public.&#34;v01_notes&#34;;
+revoke select on public.&#34;v01_notes&#34; from anon;</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>Users can read other users&#39; rows (BOLA)</h3>
+    <p class="meta">可以讀到別人的資料（BOLA） · <code>v01_notes</code> · RLS-BOLA-READ ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)</div>
+<p class="meta">預期：authenticated select: own　實際：3 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/v01_notes?user_id=neq.a1111111-1111-4111-8111-111111111111&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $USER_A_TOKEN&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "user_a",
+  "count": 3,
+  "method": "HEAD",
+  "path": "/rest/v1/v01_notes",
+  "query": {
+    "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+  },
+  "status": 200
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>-- replace the permissive SELECT policy with an owner check
+create policy &#34;v01_notes_select_own&#34; on public.&#34;v01_notes&#34;
+  for select to authenticated using ((select auth.uid()) = &#34;user_id&#34;);</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>Anonymous users can read rows</h3>
+    <p class="meta">未登入就能讀取資料 · <code>v02_messages</code> · RLS-ANON-READ ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none</div>
+<p class="meta">預期：anon select: none　實際：5 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/v02_messages?limit=1&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $SUPABASE_ANON_KEY&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "anon",
+  "count": 5,
+  "method": "HEAD",
+  "path": "/rest/v1/v02_messages",
+  "query": {
+    "limit": "1"
+  },
+  "status": 206
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>alter table public.&#34;v02_messages&#34; enable row level security;
+-- remove every policy that grants this to anon / public, e.g.
+-- drop policy &#34;&lt;name&gt;&#34; on public.&#34;v02_messages&#34;;
+revoke select on public.&#34;v02_messages&#34; from anon;</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>Users can read other users&#39; rows (BOLA)</h3>
+    <p class="meta">可以讀到別人的資料（BOLA） · <code>v03_orders</code> · RLS-BOLA-READ ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)</div>
+<p class="meta">預期：authenticated select: own　實際：3 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/v03_orders?user_id=neq.a1111111-1111-4111-8111-111111111111&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $USER_A_TOKEN&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "user_a",
+  "count": 3,
+  "method": "HEAD",
+  "path": "/rest/v1/v03_orders",
+  "query": {
+    "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+  },
+  "status": 200
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>-- replace the permissive SELECT policy with an owner check
+create policy &#34;v03_orders_select_own&#34; on public.&#34;v03_orders&#34;
+  for select to authenticated using ((select auth.uid()) = &#34;user_id&#34;);</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>Anonymous users can read rows</h3>
+    <p class="meta">未登入就能讀取資料 · <code>v09_salary_view</code> · RLS-ANON-READ ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none</div>
+<p class="meta">預期：anon select: none　實際：5 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/v09_salary_view?limit=1&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $SUPABASE_ANON_KEY&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "anon",
+  "count": 5,
+  "method": "HEAD",
+  "path": "/rest/v1/v09_salary_view",
+  "query": {
+    "limit": "1"
+  },
+  "status": 206
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>alter table public.&#34;v09_salary_view&#34; enable row level security;
+-- remove every policy that grants this to anon / public, e.g.
+-- drop policy &#34;&lt;name&gt;&#34; on public.&#34;v09_salary_view&#34;;
+revoke select on public.&#34;v09_salary_view&#34; from anon;</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>Users can read other users&#39; rows (BOLA)</h3>
+    <p class="meta">可以讀到別人的資料（BOLA） · <code>v09_salary_view</code> · RLS-BOLA-READ ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)</div>
+<p class="meta">預期：authenticated select: own　實際：3 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/v09_salary_view?user_id=neq.a1111111-1111-4111-8111-111111111111&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $USER_A_TOKEN&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "user_a",
+  "count": 3,
+  "method": "HEAD",
+  "path": "/rest/v1/v09_salary_view",
+  "query": {
+    "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+  },
+  "status": 200
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>-- replace the permissive SELECT policy with an owner check
+create policy &#34;v09_salary_view_select_own&#34; on public.&#34;v09_salary_view&#34;
+  for select to authenticated using ((select auth.uid()) = &#34;user_id&#34;);</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>Anonymous users can read rows</h3>
+    <p class="meta">未登入就能讀取資料 · <code>v13_todos</code> · RLS-ANON-READ ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none</div>
+<p class="meta">預期：anon select: none　實際：5 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/v13_todos?limit=1&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $SUPABASE_ANON_KEY&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "anon",
+  "count": 5,
+  "method": "HEAD",
+  "path": "/rest/v1/v13_todos",
+  "query": {
+    "limit": "1"
+  },
+  "status": 206
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>alter table public.&#34;v13_todos&#34; enable row level security;
+-- remove every policy that grants this to anon / public, e.g.
+-- drop policy &#34;&lt;name&gt;&#34; on public.&#34;v13_todos&#34;;
+revoke select on public.&#34;v13_todos&#34; from anon;</pre>
+      </div>
+    </div>
+  </section>
+  <section class="finding high">
+    <h3><span class="badge b-high">high</span>Users can read other users&#39; rows (BOLA)</h3>
+    <p class="meta">可以讀到別人的資料（BOLA） · <code>v13_todos</code> · RLS-BOLA-READ ·
+      <span class="badge src src-probe">probe</span></p>
+    <div>Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)</div>
+<p class="meta">預期：authenticated select: own　實際：3 rows visible</p>    <div class="grid2">
+      <div>
+        <div class="label">重現指令</div>
+        <pre>curl -sS -I &#39;http://127.0.0.1:54321/rest/v1/v13_todos?user_id=neq.a1111111-1111-4111-8111-111111111111&#39; \
+  -H &#34;apikey: $SUPABASE_ANON_KEY&#34; -H &#34;Authorization: Bearer $USER_A_TOKEN&#34; -H &#39;Prefer: count=exact&#39;</pre>
+        <div class="label">證據</div>
+        <pre>{
+  "as": "user_a",
+  "count": 3,
+  "method": "HEAD",
+  "path": "/rest/v1/v13_todos",
+  "query": {
+    "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+  },
+  "status": 200
+}</pre>
+      </div>
+      <div>
+        <div class="label">修補 SQL</div>
+        <pre>-- replace the permissive SELECT policy with an owner check
+create policy &#34;v13_todos_select_own&#34; on public.&#34;v13_todos&#34;
+  for select to authenticated using ((select auth.uid()) = &#34;user_id&#34;);</pre>
+      </div>
+    </div>
+  </section>
+
+
+
+  <footer>
+    安全設計：讀取只用 HEAD + count（不下載資料）；寫入探測只在 dev/ci、只對 RLSentry 自己建立的 canary 資料列，結束後全部清除；
+    金鑰與 token 在報告中一律遮罩，重現指令以環境變數代替。HTTP 請求 134 次，
+    其中資料寫入 0 次。只測試你有權測試的系統。
+  </footer>
+</main>
+</body>
+</html>

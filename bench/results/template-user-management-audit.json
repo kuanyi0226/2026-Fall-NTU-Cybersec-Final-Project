@@ -1,0 +1,111 @@
+{
+  "tool": "rlsentry",
+  "version": "0.1.0",
+  "target": "http://127.0.0.1:54321",
+  "profile": "audit",
+  "started_at": "2026-12-18T12:11:18+00:00",
+  "duration_s": 0.59,
+  "summary": {
+    "findings": 1,
+    "by_severity": {
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "probe_only": 0,
+    "confirmed": 0,
+    "lint_only": 0,
+    "objects_tested": 1,
+    "checks_run": 2
+  },
+  "findings": [
+    {
+      "rule_id": "RLS-ANON-READ",
+      "title": "Anonymous users can read rows",
+      "object": "profiles",
+      "check": "anon.select",
+      "severity": "high",
+      "source": "probe",
+      "description": "Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/profiles",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 3
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/profiles?limit=1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
+      "fix_sql": "alter table public.\"profiles\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"profiles\";\nrevoke select on public.\"profiles\" from anon;",
+      "expected": "anon select: none",
+      "actual": "3 rows visible",
+      "lints": [],
+      "cell": "profiles:anon.select"
+    }
+  ],
+  "observations": [
+    {
+      "object": "profiles",
+      "check": "anon.select",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/profiles",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 3
+      },
+      "cell": "profiles:anon.select"
+    },
+    {
+      "object": "profiles",
+      "check": "auth.select",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "expected authenticated select: all",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/profiles",
+        "query": {
+          "limit": "1"
+        },
+        "as": "user_a",
+        "status": 206,
+        "count": 3
+      },
+      "cell": "profiles:auth.select"
+    }
+  ],
+  "lints": [],
+  "lint_only": [],
+  "stats": {
+    "discovery": {
+      "source": "openapi",
+      "relations": 1,
+      "rpcs": 0
+    },
+    "policy": "built-in conservative default",
+    "whitebox": "not run",
+    "canaries_removed_at_end": 0,
+    "http": {
+      "requests": 7,
+      "write_requests": 0,
+      "data_write_requests": 0,
+      "by_method": {
+        "GET": 3,
+        "HEAD": 2,
+        "POST": 2
+      }
+    }
+  },
+  "notes": []
+}

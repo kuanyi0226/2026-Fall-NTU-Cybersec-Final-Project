@@ -1,0 +1,1297 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "RLSentry",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/",
+          "rules": [
+            {
+              "id": "RLS-ANON-READ",
+              "name": "anon.select",
+              "shortDescription": {
+                "text": "Anonymous users can read rows"
+              },
+              "fullDescription": {
+                "text": "Anyone holding the public anon key (it ships in every front-end) can read this data."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-ANON-INSERT",
+              "name": "anon.insert",
+              "shortDescription": {
+                "text": "Anonymous users can insert rows"
+              },
+              "fullDescription": {
+                "text": "Anyone on the internet can write into this table."
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-ANON-UPDATE",
+              "name": "anon.update",
+              "shortDescription": {
+                "text": "Anonymous users can modify rows"
+              },
+              "fullDescription": {
+                "text": "Anyone on the internet can tamper with existing rows."
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-ANON-DELETE",
+              "name": "anon.delete",
+              "shortDescription": {
+                "text": "Anonymous users can delete rows"
+              },
+              "fullDescription": {
+                "text": "Anyone on the internet can wipe this table."
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-BOLA-READ",
+              "name": "auth.select_others",
+              "shortDescription": {
+                "text": "Users can read other users' rows (BOLA)"
+              },
+              "fullDescription": {
+                "text": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization)."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-INSERT-SPOOF",
+              "name": "auth.insert_spoof",
+              "shortDescription": {
+                "text": "Users can insert rows owned by someone else"
+              },
+              "fullDescription": {
+                "text": "The INSERT policy does not bind the owner column to auth.uid()."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-AUTH-INSERT",
+              "name": "auth.insert",
+              "shortDescription": {
+                "text": "Signed-in users can insert where they should not"
+              },
+              "fullDescription": {
+                "text": "The expected policy grants no insert here; for membership tables this lets users add themselves to any tenant."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-BOLA-UPDATE",
+              "name": "auth.update_others",
+              "shortDescription": {
+                "text": "Users can modify other users' rows"
+              },
+              "fullDescription": {
+                "text": "The UPDATE policy's USING clause is not owner-scoped."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-OWNER-TRANSFER",
+              "name": "auth.update_owner_change",
+              "shortDescription": {
+                "text": "Users can reassign their rows to other users"
+              },
+              "fullDescription": {
+                "text": "The UPDATE policy's WITH CHECK clause does not keep the owner column bound to auth.uid(), so rows can be planted in other accounts."
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-BOLA-DELETE",
+              "name": "auth.delete_others",
+              "shortDescription": {
+                "text": "Users can delete other users' rows"
+              },
+              "fullDescription": {
+                "text": "The DELETE policy is not owner-scoped."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-PRIVESC-COLUMN",
+              "name": "auth.update_protected",
+              "shortDescription": {
+                "text": "Users can change a protected column on their own row"
+              },
+              "fullDescription": {
+                "text": "RLS is row-level: it cannot stop a user from changing a sensitive column (such as is_admin) on a row they own. Column privileges are needed."
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-PRIVESC-METADATA",
+              "name": "auth.metadata_escalation",
+              "shortDescription": {
+                "text": "Editing your own user_metadata unlocks other users' data"
+              },
+              "fullDescription": {
+                "text": "The policy trusts auth.jwt()->'user_metadata', which every user can set for themselves with supabase.auth.updateUser()."
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-TENANT-ESCAPE",
+              "name": "auth.tenant_escape",
+              "shortDescription": {
+                "text": "Users can join a foreign tenant and read its data"
+              },
+              "fullDescription": {
+                "text": "Membership rows can be self-inserted, and tenant policies trust membership."
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RPC-ANON-DATA",
+              "name": "rpc.anon",
+              "shortDescription": {
+                "text": "A database function returns data to anonymous users"
+              },
+              "fullDescription": {
+                "text": "A SECURITY DEFINER function runs as its owner and ignores RLS."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RPC-BOLA",
+              "name": "rpc.auth_others",
+              "shortDescription": {
+                "text": "A database function returns other users' rows"
+              },
+              "fullDescription": {
+                "text": "A SECURITY DEFINER function runs as its owner and ignores RLS."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RPC-ANON-WRITE",
+              "name": "rpc.anon_side_effect",
+              "shortDescription": {
+                "text": "Anonymous users can make a database function write data"
+              },
+              "fullDescription": {
+                "text": "The function is executable by anon and changed rows when called with harmless arguments (the call was rolled back)."
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "RPC-ANON-WRITE",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can make a database function write data on `rpc/v19_grant_credits` (confirmed). allowed. Fix:\n-- anonymous callers must not reach this function at all\nrevoke execute on function public.\"v19_grant_credits\" from anon, public;\n-- and inside it, check who is calling before writing anything, e.g.\n--   if (select auth.uid()) is null then raise exception 'not allowed'; end if;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "rpc/v19_grant_credits",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "rpc/v19_grant_credits:rpc.anon_side_effect"
+          },
+          "properties": {
+            "object": "rpc/v19_grant_credits",
+            "check": "rpc.anon_side_effect",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-DELETE",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can delete rows on `v01_notes` (confirmed). allowed. Fix:\nalter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke delete on public.\"v01_notes\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:anon.delete"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "anon.delete",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-INSERT",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can insert rows on `v01_notes` (confirmed). allowed. Fix:\nalter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke insert on public.\"v01_notes\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:anon.insert"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "anon.insert",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-UPDATE",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can modify rows on `v01_notes` (confirmed). allowed. Fix:\nalter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke update on public.\"v01_notes\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:anon.update"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "anon.update",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-PRIVESC-METADATA",
+          "level": "error",
+          "message": {
+            "text": "Editing your own user_metadata unlocks other users' data on `v07_invoices` (confirmed). 6 rows visible. Fix:\n-- user_metadata is writable by the user. Store roles in app_metadata\n-- (only the service role can change it) and check that instead:\n--   (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v07_invoices",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v07_invoices:auth.metadata_escalation"
+          },
+          "properties": {
+            "object": "v07_invoices",
+            "check": "auth.metadata_escalation",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-TENANT-ESCAPE",
+          "level": "error",
+          "message": {
+            "text": "Users can join a foreign tenant and read its data on `v08_org_docs` (probe-only). 2 rows visible. Fix:\n-- fix the membership table's INSERT policy (see RLS-AUTH-INSERT); tenant policies trust it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v08_org_docs",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v08_org_docs:auth.tenant_escape"
+          },
+          "properties": {
+            "object": "v08_org_docs",
+            "check": "auth.tenant_escape",
+            "source": "probe-only"
+          }
+        },
+        {
+          "ruleId": "RLS-TENANT-ESCAPE",
+          "level": "error",
+          "message": {
+            "text": "Users can join a foreign tenant and read its data on `v08_orgs` (probe-only). 1 rows visible. Fix:\n-- fix the membership table's INSERT policy (see RLS-AUTH-INSERT); tenant policies trust it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v08_orgs",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v08_orgs:auth.tenant_escape"
+          },
+          "properties": {
+            "object": "v08_orgs",
+            "check": "auth.tenant_escape",
+            "source": "probe-only"
+          }
+        },
+        {
+          "ruleId": "RLS-PRIVESC-COLUMN",
+          "level": "error",
+          "message": {
+            "text": "Users can change a protected column on their own row on `v11_profiles` (probe-only). allowed. Fix:\n-- RLS cannot protect single columns: use column privileges\nrevoke update on public.\"v11_profiles\" from anon, authenticated;\ngrant update (<every column except \"is_admin\">) on public.\"v11_profiles\" to authenticated;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v11_profiles",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v11_profiles:auth.update_protected"
+          },
+          "properties": {
+            "object": "v11_profiles",
+            "check": "auth.update_protected",
+            "source": "probe-only"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-DELETE",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can delete rows on `v13_todos` (confirmed). allowed. Fix:\nalter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke delete on public.\"v13_todos\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:anon.delete"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "anon.delete",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-INSERT",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can insert rows on `v13_todos` (confirmed). allowed. Fix:\nalter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke insert on public.\"v13_todos\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:anon.insert"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "anon.insert",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-UPDATE",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can modify rows on `v13_todos` (confirmed). allowed. Fix:\nalter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke update on public.\"v13_todos\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:anon.update"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "anon.update",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RPC-ANON-DATA",
+          "level": "error",
+          "message": {
+            "text": "A database function returns data to anonymous users on `rpc/v10_list_contacts` (confirmed). 11 rows visible. Fix:\nalter function public.\"v10_list_contacts\" security invoker;\n-- or, if it must stay SECURITY DEFINER:\nrevoke execute on function public.\"v10_list_contacts\" from anon, authenticated, public;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "rpc/v10_list_contacts",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "rpc/v10_list_contacts:rpc.anon"
+          },
+          "properties": {
+            "object": "rpc/v10_list_contacts",
+            "check": "rpc.anon",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RPC-BOLA",
+          "level": "error",
+          "message": {
+            "text": "A database function returns other users' rows on `rpc/v10_list_contacts` (confirmed). 6 rows visible. Fix:\nalter function public.\"v10_list_contacts\" security invoker;\n-- or, if it must stay SECURITY DEFINER:\nrevoke execute on function public.\"v10_list_contacts\" from anon, authenticated, public;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "rpc/v10_list_contacts",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "rpc/v10_list_contacts:rpc.auth_others"
+          },
+          "properties": {
+            "object": "rpc/v10_list_contacts",
+            "check": "rpc.auth_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-READ",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can read rows on `v01_notes` (confirmed). 6 rows visible. Fix:\nalter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke select on public.\"v01_notes\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:anon.select"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "anon.select",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-DELETE",
+          "level": "error",
+          "message": {
+            "text": "Users can delete other users' rows on `v01_notes` (confirmed). allowed. Fix:\ncreate policy \"v01_notes_delete_own\" on public.\"v01_notes\"\n  for delete to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:auth.delete_others"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "auth.delete_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-INSERT-SPOOF",
+          "level": "error",
+          "message": {
+            "text": "Users can insert rows owned by someone else on `v01_notes` (confirmed). allowed. Fix:\ncreate policy \"v01_notes_insert_own\" on public.\"v01_notes\"\n  for insert to authenticated with check ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:auth.insert_spoof"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "auth.insert_spoof",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-READ",
+          "level": "error",
+          "message": {
+            "text": "Users can read other users' rows (BOLA) on `v01_notes` (confirmed). 4 rows visible. Fix:\n-- replace the permissive SELECT policy with an owner check\ncreate policy \"v01_notes_select_own\" on public.\"v01_notes\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:auth.select_others"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "auth.select_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-UPDATE",
+          "level": "error",
+          "message": {
+            "text": "Users can modify other users' rows on `v01_notes` (confirmed). allowed. Fix:\ncreate policy \"v01_notes_update_own\" on public.\"v01_notes\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:auth.update_others"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "auth.update_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-READ",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can read rows on `v02_messages` (probe-only). 6 rows visible. Fix:\nalter table public.\"v02_messages\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v02_messages\";\nrevoke select on public.\"v02_messages\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v02_messages",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v02_messages:anon.select"
+          },
+          "properties": {
+            "object": "v02_messages",
+            "check": "anon.select",
+            "source": "probe-only"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-READ",
+          "level": "error",
+          "message": {
+            "text": "Users can read other users' rows (BOLA) on `v03_orders` (probe-only). 4 rows visible. Fix:\n-- replace the permissive SELECT policy with an owner check\ncreate policy \"v03_orders_select_own\" on public.\"v03_orders\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v03_orders",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v03_orders:auth.select_others"
+          },
+          "properties": {
+            "object": "v03_orders",
+            "check": "auth.select_others",
+            "source": "probe-only"
+          }
+        },
+        {
+          "ruleId": "RLS-INSERT-SPOOF",
+          "level": "error",
+          "message": {
+            "text": "Users can insert rows owned by someone else on `v04_posts` (confirmed). allowed. Fix:\ncreate policy \"v04_posts_insert_own\" on public.\"v04_posts\"\n  for insert to authenticated with check ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v04_posts",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v04_posts:auth.insert_spoof"
+          },
+          "properties": {
+            "object": "v04_posts",
+            "check": "auth.insert_spoof",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-DELETE",
+          "level": "error",
+          "message": {
+            "text": "Users can delete other users' rows on `v06_comments` (confirmed). allowed. Fix:\ncreate policy \"v06_comments_delete_own\" on public.\"v06_comments\"\n  for delete to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v06_comments",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v06_comments:auth.delete_others"
+          },
+          "properties": {
+            "object": "v06_comments",
+            "check": "auth.delete_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-AUTH-INSERT",
+          "level": "error",
+          "message": {
+            "text": "Signed-in users can insert where they should not on `v08_org_members` (probe-only). allowed. Fix:\n-- users must not insert here directly; drop the INSERT policy and grant\n-- membership through a SECURITY DEFINER invite function that checks the inviter\ndrop policy \"<insert policy name>\" on public.\"v08_org_members\";"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v08_org_members",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v08_org_members:auth.insert"
+          },
+          "properties": {
+            "object": "v08_org_members",
+            "check": "auth.insert",
+            "source": "probe-only"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-READ",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can read rows on `v09_salary_view` (confirmed). 11 rows visible. Fix:\nalter table public.\"v09_salary_view\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v09_salary_view\";\nrevoke select on public.\"v09_salary_view\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v09_salary_view",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v09_salary_view:anon.select"
+          },
+          "properties": {
+            "object": "v09_salary_view",
+            "check": "anon.select",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-READ",
+          "level": "error",
+          "message": {
+            "text": "Users can read other users' rows (BOLA) on `v09_salary_view` (confirmed). 6 rows visible. Fix:\n-- replace the permissive SELECT policy with an owner check\ncreate policy \"v09_salary_view_select_own\" on public.\"v09_salary_view\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v09_salary_view",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v09_salary_view:auth.select_others"
+          },
+          "properties": {
+            "object": "v09_salary_view",
+            "check": "auth.select_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-READ",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can read rows on `v13_todos` (confirmed). 6 rows visible. Fix:\nalter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke select on public.\"v13_todos\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:anon.select"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "anon.select",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-DELETE",
+          "level": "error",
+          "message": {
+            "text": "Users can delete other users' rows on `v13_todos` (confirmed). allowed. Fix:\ncreate policy \"v13_todos_delete_own\" on public.\"v13_todos\"\n  for delete to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:auth.delete_others"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "auth.delete_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-INSERT-SPOOF",
+          "level": "error",
+          "message": {
+            "text": "Users can insert rows owned by someone else on `v13_todos` (confirmed). allowed. Fix:\ncreate policy \"v13_todos_insert_own\" on public.\"v13_todos\"\n  for insert to authenticated with check ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:auth.insert_spoof"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "auth.insert_spoof",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-READ",
+          "level": "error",
+          "message": {
+            "text": "Users can read other users' rows (BOLA) on `v13_todos` (confirmed). 4 rows visible. Fix:\n-- replace the permissive SELECT policy with an owner check\ncreate policy \"v13_todos_select_own\" on public.\"v13_todos\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:auth.select_others"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "auth.select_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-UPDATE",
+          "level": "error",
+          "message": {
+            "text": "Users can modify other users' rows on `v13_todos` (confirmed). allowed. Fix:\ncreate policy \"v13_todos_update_own\" on public.\"v13_todos\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:auth.update_others"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "auth.update_others",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-OWNER-TRANSFER",
+          "level": "warning",
+          "message": {
+            "text": "Users can reassign their rows to other users on `v01_notes` (confirmed). allowed. Fix:\ncreate policy \"v01_notes_update_own\" on public.\"v01_notes\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:auth.update_owner_change"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "auth.update_owner_change",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-OWNER-TRANSFER",
+          "level": "warning",
+          "message": {
+            "text": "Users can reassign their rows to other users on `v05_documents` (confirmed). allowed. Fix:\ncreate policy \"v05_documents_update_own\" on public.\"v05_documents\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v05_documents",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v05_documents:auth.update_owner_change"
+          },
+          "properties": {
+            "object": "v05_documents",
+            "check": "auth.update_owner_change",
+            "source": "confirmed"
+          }
+        },
+        {
+          "ruleId": "RLS-OWNER-TRANSFER",
+          "level": "warning",
+          "message": {
+            "text": "Users can reassign their rows to other users on `v13_todos` (confirmed). allowed. Fix:\ncreate policy \"v13_todos_update_own\" on public.\"v13_todos\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:auth.update_owner_change"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "auth.update_owner_change",
+            "source": "confirmed"
+          }
+        }
+      ]
+    }
+  ]
+}

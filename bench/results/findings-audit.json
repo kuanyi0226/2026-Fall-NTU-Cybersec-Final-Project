@@ -1,0 +1,1867 @@
+{
+  "tool": "rlsentry",
+  "version": "0.1.0",
+  "target": "http://127.0.0.1:5173/ -> http://127.0.0.1:54321",
+  "profile": "audit",
+  "started_at": "2026-12-18T12:12:45+00:00",
+  "duration_s": 1.12,
+  "summary": {
+    "findings": 11,
+    "by_severity": {
+      "critical": 1,
+      "high": 10,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "probe_only": 0,
+    "confirmed": 0,
+    "lint_only": 0,
+    "objects_tested": 42,
+    "checks_run": 86
+  },
+  "findings": [
+    {
+      "rule_id": "KEY-SECRET-IN-BUNDLE",
+      "title": "A service_role / secret key is shipped to the browser",
+      "object": "bundle",
+      "check": "recon.secret_key",
+      "severity": "critical",
+      "source": "recon",
+      "description": "This key bypasses Row-Level Security entirely. Anyone who opens DevTools owns the database. 1 scripts scanned; keys found: ['service_role']",
+      "evidence": {
+        "keys": [
+          {
+            "kind": "service_role",
+            "key": "eyJ…81IU (JWT role=service_role, masked)",
+            "file": "/assets/index-60f9a4cb.js"
+          }
+        ],
+        "scripts": [
+          "/assets/index-60f9a4cb.js"
+        ]
+      },
+      "repro_curl": "",
+      "fix_sql": "-- not a SQL problem: rotate the leaked key NOW (Dashboard > Settings > API keys),\n-- then make sure only the anon / publishable key is used in front-end code.",
+      "expected": "",
+      "actual": "allowed",
+      "lints": [],
+      "cell": "bundle:recon.secret_key"
+    },
+    {
+      "rule_id": "RPC-ANON-DATA",
+      "title": "A database function returns data to anonymous users",
+      "object": "rpc/v10_list_contacts",
+      "check": "rpc.anon",
+      "severity": "high",
+      "source": "probe",
+      "description": "A SECURITY DEFINER function runs as its owner and ignores RLS. function returns 5 rows to anon",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/v10_list_contacts",
+        "as": "anon",
+        "status": 200,
+        "count": 5
+      },
+      "repro_curl": "curl -sS -I http://127.0.0.1:54321/rest/v1/rpc/v10_list_contacts \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
+      "fix_sql": "alter function public.\"v10_list_contacts\" security invoker;\n-- or, if it must stay SECURITY DEFINER:\nrevoke execute on function public.\"v10_list_contacts\" from anon, authenticated, public;",
+      "expected": "",
+      "actual": "5 rows visible",
+      "lints": [],
+      "cell": "rpc/v10_list_contacts:rpc.anon"
+    },
+    {
+      "rule_id": "RPC-BOLA",
+      "title": "A database function returns other users' rows",
+      "object": "rpc/v10_list_contacts",
+      "check": "rpc.auth_others",
+      "severity": "high",
+      "source": "probe",
+      "description": "A SECURITY DEFINER function runs as its owner and ignores RLS. function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/v10_list_contacts",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/rpc/v10_list_contacts?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "alter function public.\"v10_list_contacts\" security invoker;\n-- or, if it must stay SECURITY DEFINER:\nrevoke execute on function public.\"v10_list_contacts\" from anon, authenticated, public;",
+      "expected": "",
+      "actual": "3 rows visible",
+      "lints": [],
+      "cell": "rpc/v10_list_contacts:rpc.auth_others"
+    },
+    {
+      "rule_id": "RLS-ANON-READ",
+      "title": "Anonymous users can read rows",
+      "object": "v01_notes",
+      "check": "anon.select",
+      "severity": "high",
+      "source": "probe",
+      "description": "Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v01_notes",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 5
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v01_notes?limit=1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
+      "fix_sql": "alter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke select on public.\"v01_notes\" from anon;",
+      "expected": "anon select: none",
+      "actual": "5 rows visible",
+      "lints": [],
+      "cell": "v01_notes:anon.select"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "v01_notes",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v01_notes",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v01_notes?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"v01_notes_select_own\" on public.\"v01_notes\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");",
+      "expected": "authenticated select: own",
+      "actual": "3 rows visible",
+      "lints": [],
+      "cell": "v01_notes:auth.select_others"
+    },
+    {
+      "rule_id": "RLS-ANON-READ",
+      "title": "Anonymous users can read rows",
+      "object": "v02_messages",
+      "check": "anon.select",
+      "severity": "high",
+      "source": "probe",
+      "description": "Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v02_messages",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 5
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v02_messages?limit=1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
+      "fix_sql": "alter table public.\"v02_messages\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v02_messages\";\nrevoke select on public.\"v02_messages\" from anon;",
+      "expected": "anon select: none",
+      "actual": "5 rows visible",
+      "lints": [],
+      "cell": "v02_messages:anon.select"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "v03_orders",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v03_orders",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v03_orders?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"v03_orders_select_own\" on public.\"v03_orders\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");",
+      "expected": "authenticated select: own",
+      "actual": "3 rows visible",
+      "lints": [],
+      "cell": "v03_orders:auth.select_others"
+    },
+    {
+      "rule_id": "RLS-ANON-READ",
+      "title": "Anonymous users can read rows",
+      "object": "v09_salary_view",
+      "check": "anon.select",
+      "severity": "high",
+      "source": "probe",
+      "description": "Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v09_salary_view",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 5
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v09_salary_view?limit=1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
+      "fix_sql": "alter table public.\"v09_salary_view\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v09_salary_view\";\nrevoke select on public.\"v09_salary_view\" from anon;",
+      "expected": "anon select: none",
+      "actual": "5 rows visible",
+      "lints": [],
+      "cell": "v09_salary_view:anon.select"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "v09_salary_view",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v09_salary_view",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v09_salary_view?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"v09_salary_view_select_own\" on public.\"v09_salary_view\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");",
+      "expected": "authenticated select: own",
+      "actual": "3 rows visible",
+      "lints": [],
+      "cell": "v09_salary_view:auth.select_others"
+    },
+    {
+      "rule_id": "RLS-ANON-READ",
+      "title": "Anonymous users can read rows",
+      "object": "v13_todos",
+      "check": "anon.select",
+      "severity": "high",
+      "source": "probe",
+      "description": "Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v13_todos",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 5
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v13_todos?limit=1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
+      "fix_sql": "alter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke select on public.\"v13_todos\" from anon;",
+      "expected": "anon select: none",
+      "actual": "5 rows visible",
+      "lints": [],
+      "cell": "v13_todos:anon.select"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "v13_todos",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v13_todos",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v13_todos?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"v13_todos_select_own\" on public.\"v13_todos\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");",
+      "expected": "authenticated select: own",
+      "actual": "3 rows visible",
+      "lints": [],
+      "cell": "v13_todos:auth.select_others"
+    }
+  ],
+  "observations": [
+    {
+      "object": "bundle",
+      "check": "recon.secret_key",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "1 scripts scanned; keys found: ['service_role']",
+      "evidence": {
+        "keys": [
+          {
+            "kind": "service_role",
+            "key": "eyJ…81IU (JWT role=service_role, masked)",
+            "file": "/assets/index-60f9a4cb.js"
+          }
+        ],
+        "scripts": [
+          "/assets/index-60f9a4cb.js"
+        ]
+      },
+      "cell": "bundle:recon.secret_key"
+    },
+    {
+      "object": "c15_products",
+      "check": "anon.select",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "expected anon select: all",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/c15_products",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 3
+      },
+      "cell": "c15_products:anon.select"
+    },
+    {
+      "object": "c15_products",
+      "check": "auth.select",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "expected authenticated select: all",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/c15_products",
+        "query": {
+          "limit": "1"
+        },
+        "as": "user_a",
+        "status": 206,
+        "count": 3
+      },
+      "cell": "c15_products:auth.select"
+    },
+    {
+      "object": "c17_feedback",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/c17_feedback",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "c17_feedback:anon.select"
+    },
+    {
+      "object": "c17_feedback",
+      "check": "auth.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected authenticated select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/c17_feedback",
+        "query": {
+          "limit": "1"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "c17_feedback:auth.select"
+    },
+    {
+      "object": "s01_notes",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s01_notes",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s01_notes:anon.select"
+    },
+    {
+      "object": "s01_notes",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s01_notes",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s01_notes:auth.select_others"
+    },
+    {
+      "object": "s02_messages",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s02_messages",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s02_messages:anon.select"
+    },
+    {
+      "object": "s02_messages",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s02_messages",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s02_messages:auth.select_others"
+    },
+    {
+      "object": "s03_orders",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s03_orders",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s03_orders:anon.select"
+    },
+    {
+      "object": "s03_orders",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s03_orders",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s03_orders:auth.select_others"
+    },
+    {
+      "object": "s04_posts",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s04_posts",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s04_posts:anon.select"
+    },
+    {
+      "object": "s04_posts",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s04_posts",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s04_posts:auth.select_others"
+    },
+    {
+      "object": "s05_documents",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s05_documents",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s05_documents:anon.select"
+    },
+    {
+      "object": "s05_documents",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s05_documents",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "s05_documents:auth.select_others"
+    },
+    {
+      "object": "s06_comments",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s06_comments",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s06_comments:anon.select"
+    },
+    {
+      "object": "s06_comments",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s06_comments",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "s06_comments:auth.select_others"
+    },
+    {
+      "object": "s07_invoices",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s07_invoices",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s07_invoices:anon.select"
+    },
+    {
+      "object": "s07_invoices",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s07_invoices",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s07_invoices:auth.select_others"
+    },
+    {
+      "object": "s08_org_docs",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s08_org_docs",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s08_org_docs:anon.select"
+    },
+    {
+      "object": "s08_org_docs",
+      "check": "auth.select_cross_tenant",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows outside user_a's tenants ['0a000000-0000-4000-8000-00000000000a']",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s08_org_docs",
+        "query": {
+          "org_id": "not.in.(0a000000-0000-4000-8000-00000000000a)"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s08_org_docs:auth.select_cross_tenant"
+    },
+    {
+      "object": "s08_org_docs",
+      "check": "auth.select_cross_tenant",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows outside user_b's tenants ['0b000000-0000-4000-8000-00000000000b']",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s08_org_docs",
+        "query": {
+          "org_id": "not.in.(0b000000-0000-4000-8000-00000000000b)"
+        },
+        "as": "user_b",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s08_org_docs:auth.select_cross_tenant"
+    },
+    {
+      "object": "s08_org_members",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s08_org_members",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s08_org_members:anon.select"
+    },
+    {
+      "object": "s08_org_members",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s08_org_members",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s08_org_members:auth.select_others"
+    },
+    {
+      "object": "s08_orgs",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s08_orgs",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s08_orgs:anon.select"
+    },
+    {
+      "object": "s08_orgs",
+      "check": "auth.select_cross_tenant",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows outside user_a's tenants ['0a000000-0000-4000-8000-00000000000a']",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s08_orgs",
+        "query": {
+          "id": "not.in.(0a000000-0000-4000-8000-00000000000a)"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s08_orgs:auth.select_cross_tenant"
+    },
+    {
+      "object": "s08_orgs",
+      "check": "auth.select_cross_tenant",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows outside user_b's tenants ['0b000000-0000-4000-8000-00000000000b']",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s08_orgs",
+        "query": {
+          "id": "not.in.(0b000000-0000-4000-8000-00000000000b)"
+        },
+        "as": "user_b",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s08_orgs:auth.select_cross_tenant"
+    },
+    {
+      "object": "s09_salaries",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s09_salaries",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s09_salaries:anon.select"
+    },
+    {
+      "object": "s09_salaries",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s09_salaries",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s09_salaries:auth.select_others"
+    },
+    {
+      "object": "s09_salary_view",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s09_salary_view",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s09_salary_view:anon.select"
+    },
+    {
+      "object": "s09_salary_view",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s09_salary_view",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s09_salary_view:auth.select_others"
+    },
+    {
+      "object": "s10_contacts",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s10_contacts",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s10_contacts:anon.select"
+    },
+    {
+      "object": "s10_contacts",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s10_contacts",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s10_contacts:auth.select_others"
+    },
+    {
+      "object": "s11_profiles",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s11_profiles",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s11_profiles:anon.select"
+    },
+    {
+      "object": "s11_profiles",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s11_profiles",
+        "query": {
+          "id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s11_profiles:auth.select_others"
+    },
+    {
+      "object": "s13_todos",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s13_todos",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s13_todos:anon.select"
+    },
+    {
+      "object": "s13_todos",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s13_todos",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s13_todos:auth.select_others"
+    },
+    {
+      "object": "s19_wallets",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s19_wallets",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s19_wallets:anon.select"
+    },
+    {
+      "object": "s19_wallets",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/s19_wallets",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "s19_wallets:auth.select_others"
+    },
+    {
+      "object": "v01_notes",
+      "check": "anon.select",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v01_notes",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 5
+      },
+      "cell": "v01_notes:anon.select"
+    },
+    {
+      "object": "v01_notes",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v01_notes",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "v01_notes:auth.select_others"
+    },
+    {
+      "object": "v02_messages",
+      "check": "anon.select",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v02_messages",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 5
+      },
+      "cell": "v02_messages:anon.select"
+    },
+    {
+      "object": "v02_messages",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v02_messages",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v02_messages:auth.select_others"
+    },
+    {
+      "object": "v03_orders",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v03_orders",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v03_orders:anon.select"
+    },
+    {
+      "object": "v03_orders",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v03_orders",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "v03_orders:auth.select_others"
+    },
+    {
+      "object": "v04_posts",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v04_posts",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v04_posts:anon.select"
+    },
+    {
+      "object": "v04_posts",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v04_posts",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v04_posts:auth.select_others"
+    },
+    {
+      "object": "v05_documents",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v05_documents",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v05_documents:anon.select"
+    },
+    {
+      "object": "v05_documents",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v05_documents",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "v05_documents:auth.select_others"
+    },
+    {
+      "object": "v06_comments",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v06_comments",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v06_comments:anon.select"
+    },
+    {
+      "object": "v06_comments",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v06_comments",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "v06_comments:auth.select_others"
+    },
+    {
+      "object": "v07_invoices",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v07_invoices",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v07_invoices:anon.select"
+    },
+    {
+      "object": "v07_invoices",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v07_invoices",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v07_invoices:auth.select_others"
+    },
+    {
+      "object": "v08_org_docs",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v08_org_docs",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v08_org_docs:anon.select"
+    },
+    {
+      "object": "v08_org_docs",
+      "check": "auth.select_cross_tenant",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows outside user_a's tenants ['0a000000-0000-4000-8000-00000000000a']",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v08_org_docs",
+        "query": {
+          "org_id": "not.in.(0a000000-0000-4000-8000-00000000000a)"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v08_org_docs:auth.select_cross_tenant"
+    },
+    {
+      "object": "v08_org_docs",
+      "check": "auth.select_cross_tenant",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows outside user_b's tenants ['0b000000-0000-4000-8000-00000000000b']",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v08_org_docs",
+        "query": {
+          "org_id": "not.in.(0b000000-0000-4000-8000-00000000000b)"
+        },
+        "as": "user_b",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v08_org_docs:auth.select_cross_tenant"
+    },
+    {
+      "object": "v08_org_members",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v08_org_members",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v08_org_members:anon.select"
+    },
+    {
+      "object": "v08_org_members",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v08_org_members",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v08_org_members:auth.select_others"
+    },
+    {
+      "object": "v08_orgs",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v08_orgs",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v08_orgs:anon.select"
+    },
+    {
+      "object": "v08_orgs",
+      "check": "auth.select_cross_tenant",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows outside user_a's tenants ['0a000000-0000-4000-8000-00000000000a']",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v08_orgs",
+        "query": {
+          "id": "not.in.(0a000000-0000-4000-8000-00000000000a)"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v08_orgs:auth.select_cross_tenant"
+    },
+    {
+      "object": "v08_orgs",
+      "check": "auth.select_cross_tenant",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows outside user_b's tenants ['0b000000-0000-4000-8000-00000000000b']",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v08_orgs",
+        "query": {
+          "id": "not.in.(0b000000-0000-4000-8000-00000000000b)"
+        },
+        "as": "user_b",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v08_orgs:auth.select_cross_tenant"
+    },
+    {
+      "object": "v09_salaries",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v09_salaries",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v09_salaries:anon.select"
+    },
+    {
+      "object": "v09_salaries",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v09_salaries",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v09_salaries:auth.select_others"
+    },
+    {
+      "object": "v09_salary_view",
+      "check": "anon.select",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v09_salary_view",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 5
+      },
+      "cell": "v09_salary_view:anon.select"
+    },
+    {
+      "object": "v09_salary_view",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v09_salary_view",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "v09_salary_view:auth.select_others"
+    },
+    {
+      "object": "v10_contacts",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v10_contacts",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v10_contacts:anon.select"
+    },
+    {
+      "object": "v10_contacts",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v10_contacts",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v10_contacts:auth.select_others"
+    },
+    {
+      "object": "v11_profiles",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v11_profiles",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v11_profiles:anon.select"
+    },
+    {
+      "object": "v11_profiles",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v11_profiles",
+        "query": {
+          "id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v11_profiles:auth.select_others"
+    },
+    {
+      "object": "v13_todos",
+      "check": "anon.select",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v13_todos",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 5
+      },
+      "cell": "v13_todos:anon.select"
+    },
+    {
+      "object": "v13_todos",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v13_todos",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "v13_todos:auth.select_others"
+    },
+    {
+      "object": "v19_wallets",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v19_wallets",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v19_wallets:anon.select"
+    },
+    {
+      "object": "v19_wallets",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/v19_wallets",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "v19_wallets:auth.select_others"
+    },
+    {
+      "object": "x14_audit_log",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/x14_audit_log",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "x14_audit_log:anon.select"
+    },
+    {
+      "object": "x14_audit_log",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/x14_audit_log",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "x14_audit_log:auth.select_others"
+    },
+    {
+      "object": "x18_drafts",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/x18_drafts",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "x18_drafts:anon.select"
+    },
+    {
+      "object": "x18_drafts",
+      "check": "auth.select_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/x18_drafts",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "x18_drafts:auth.select_others"
+    },
+    {
+      "object": "rpc/c16_public_stats",
+      "check": "rpc.anon",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "function returns 1 rows to anon",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/c16_public_stats",
+        "as": "anon",
+        "status": 200,
+        "count": 1
+      },
+      "cell": "rpc/c16_public_stats:rpc.anon"
+    },
+    {
+      "object": "rpc/s10_list_contacts",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns 0 rows to anon",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/s10_list_contacts",
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "rpc/s10_list_contacts:rpc.anon"
+    },
+    {
+      "object": "rpc/s10_list_contacts",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/s10_list_contacts",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "rpc/s10_list_contacts:rpc.auth_others"
+    },
+    {
+      "object": "rpc/s19_grant_credits",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon cannot call",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/s19_grant_credits",
+        "as": "anon",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/s19_grant_credits:rpc.anon"
+    },
+    {
+      "object": "rpc/s19_grant_credits",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/s19_grant_credits",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/s19_grant_credits:rpc.auth_others"
+    },
+    {
+      "object": "rpc/v10_list_contacts",
+      "check": "rpc.anon",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "function returns 5 rows to anon",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/v10_list_contacts",
+        "as": "anon",
+        "status": 200,
+        "count": 5
+      },
+      "cell": "rpc/v10_list_contacts:rpc.anon"
+    },
+    {
+      "object": "rpc/v10_list_contacts",
+      "check": "rpc.auth_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/v10_list_contacts",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 3
+      },
+      "cell": "rpc/v10_list_contacts:rpc.auth_others"
+    },
+    {
+      "object": "rpc/v19_grant_credits",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon cannot call",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/v19_grant_credits",
+        "as": "anon",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/v19_grant_credits:rpc.anon"
+    },
+    {
+      "object": "rpc/v19_grant_credits",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/v19_grant_credits",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/v19_grant_credits:rpc.auth_others"
+    }
+  ],
+  "lints": [],
+  "lint_only": [],
+  "stats": {
+    "recon": {
+      "scripts": 1,
+      "tables_in_bundle": [
+        "v13_todos"
+      ],
+      "rpcs_in_bundle": [],
+      "api_url": "http://127.0.0.1:54321"
+    },
+    "discovery": {
+      "source": "openapi",
+      "relations": 36,
+      "rpcs": 5
+    },
+    "policy": "/Users/kuanyi/inforsec_2026/rlsentry/lab/expected_policy.yaml",
+    "whitebox": "not run",
+    "canaries_removed_at_end": 0,
+    "http": {
+      "requests": 134,
+      "write_requests": 0,
+      "data_write_requests": 0,
+      "by_method": {
+        "GET": 13,
+        "HEAD": 119,
+        "POST": 2
+      }
+    }
+  },
+  "notes": []
+}

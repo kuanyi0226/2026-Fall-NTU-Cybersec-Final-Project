@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "RLSentry",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/",
+          "rules": [
+            {
+              "id": "RLS-ANON-READ",
+              "name": "anon.select",
+              "shortDescription": {
+                "text": "Anonymous users can read rows"
+              },
+              "fullDescription": {
+                "text": "Anyone holding the public anon key (it ships in every front-end) can read this data."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RLS-BOLA-READ",
+              "name": "auth.select_others",
+              "shortDescription": {
+                "text": "Users can read other users' rows (BOLA)"
+              },
+              "fullDescription": {
+                "text": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization)."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RPC-ANON-DATA",
+              "name": "rpc.anon",
+              "shortDescription": {
+                "text": "A database function returns data to anonymous users"
+              },
+              "fullDescription": {
+                "text": "A SECURITY DEFINER function runs as its owner and ignores RLS."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "RPC-BOLA",
+              "name": "rpc.auth_others",
+              "shortDescription": {
+                "text": "A database function returns other users' rows"
+              },
+              "fullDescription": {
+                "text": "A SECURITY DEFINER function runs as its owner and ignores RLS."
+              },
+              "properties": {
+                "security-severity": "8.0",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            },
+            {
+              "id": "KEY-SECRET-IN-BUNDLE",
+              "name": "recon.secret_key",
+              "shortDescription": {
+                "text": "A service_role / secret key is shipped to the browser"
+              },
+              "fullDescription": {
+                "text": "This key bypasses Row-Level Security entirely. Anyone who opens DevTools owns the database."
+              },
+              "properties": {
+                "security-severity": "9.5",
+                "tags": [
+                  "security",
+                  "supabase",
+                  "rls"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "KEY-SECRET-IN-BUNDLE",
+          "level": "error",
+          "message": {
+            "text": "A service_role / secret key is shipped to the browser on `bundle` (recon). allowed. Fix:\n-- not a SQL problem: rotate the leaked key NOW (Dashboard > Settings > API keys),\n-- then make sure only the anon / publishable key is used in front-end code."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "bundle",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "bundle:recon.secret_key"
+          },
+          "properties": {
+            "object": "bundle",
+            "check": "recon.secret_key",
+            "source": "recon"
+          }
+        },
+        {
+          "ruleId": "RPC-ANON-DATA",
+          "level": "error",
+          "message": {
+            "text": "A database function returns data to anonymous users on `rpc/v10_list_contacts` (probe). 5 rows visible. Fix:\nalter function public.\"v10_list_contacts\" security invoker;\n-- or, if it must stay SECURITY DEFINER:\nrevoke execute on function public.\"v10_list_contacts\" from anon, authenticated, public;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "rpc/v10_list_contacts",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "rpc/v10_list_contacts:rpc.anon"
+          },
+          "properties": {
+            "object": "rpc/v10_list_contacts",
+            "check": "rpc.anon",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RPC-BOLA",
+          "level": "error",
+          "message": {
+            "text": "A database function returns other users' rows on `rpc/v10_list_contacts` (probe). 3 rows visible. Fix:\nalter function public.\"v10_list_contacts\" security invoker;\n-- or, if it must stay SECURITY DEFINER:\nrevoke execute on function public.\"v10_list_contacts\" from anon, authenticated, public;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "rpc/v10_list_contacts",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "rpc/v10_list_contacts:rpc.auth_others"
+          },
+          "properties": {
+            "object": "rpc/v10_list_contacts",
+            "check": "rpc.auth_others",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-READ",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can read rows on `v01_notes` (probe). 5 rows visible. Fix:\nalter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke select on public.\"v01_notes\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:anon.select"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "anon.select",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-READ",
+          "level": "error",
+          "message": {
+            "text": "Users can read other users' rows (BOLA) on `v01_notes` (probe). 3 rows visible. Fix:\n-- replace the permissive SELECT policy with an owner check\ncreate policy \"v01_notes_select_own\" on public.\"v01_notes\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v01_notes",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v01_notes:auth.select_others"
+          },
+          "properties": {
+            "object": "v01_notes",
+            "check": "auth.select_others",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-READ",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can read rows on `v02_messages` (probe). 5 rows visible. Fix:\nalter table public.\"v02_messages\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v02_messages\";\nrevoke select on public.\"v02_messages\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v02_messages",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v02_messages:anon.select"
+          },
+          "properties": {
+            "object": "v02_messages",
+            "check": "anon.select",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-READ",
+          "level": "error",
+          "message": {
+            "text": "Users can read other users' rows (BOLA) on `v03_orders` (probe). 3 rows visible. Fix:\n-- replace the permissive SELECT policy with an owner check\ncreate policy \"v03_orders_select_own\" on public.\"v03_orders\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v03_orders",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v03_orders:auth.select_others"
+          },
+          "properties": {
+            "object": "v03_orders",
+            "check": "auth.select_others",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-READ",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can read rows on `v09_salary_view` (probe). 5 rows visible. Fix:\nalter table public.\"v09_salary_view\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v09_salary_view\";\nrevoke select on public.\"v09_salary_view\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v09_salary_view",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v09_salary_view:anon.select"
+          },
+          "properties": {
+            "object": "v09_salary_view",
+            "check": "anon.select",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-READ",
+          "level": "error",
+          "message": {
+            "text": "Users can read other users' rows (BOLA) on `v09_salary_view` (probe). 3 rows visible. Fix:\n-- replace the permissive SELECT policy with an owner check\ncreate policy \"v09_salary_view_select_own\" on public.\"v09_salary_view\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v09_salary_view",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v09_salary_view:auth.select_others"
+          },
+          "properties": {
+            "object": "v09_salary_view",
+            "check": "auth.select_others",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RLS-ANON-READ",
+          "level": "error",
+          "message": {
+            "text": "Anonymous users can read rows on `v13_todos` (probe). 5 rows visible. Fix:\nalter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke select on public.\"v13_todos\" from anon;"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:anon.select"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "anon.select",
+            "source": "probe"
+          }
+        },
+        {
+          "ruleId": "RLS-BOLA-READ",
+          "level": "error",
+          "message": {
+            "text": "Users can read other users' rows (BOLA) on `v13_todos` (probe). 3 rows visible. Fix:\n-- replace the permissive SELECT policy with an owner check\ncreate policy \"v13_todos_select_own\" on public.\"v13_todos\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "supabase/migrations"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "v13_todos",
+                  "kind": "object"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "rlsentry/v1": "v13_todos:auth.select_others"
+          },
+          "properties": {
+            "object": "v13_todos",
+            "check": "auth.select_others",
+            "source": "probe"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "tool": "rlsentry",
+  "version": "0.1.0",
+  "target": "http://127.0.0.1:54321",
+  "profile": "dev",
+  "started_at": "2026-12-18T12:11:18+00:00",
+  "duration_s": 0.65,
+  "summary": {
+    "findings": 2,
+    "by_severity": {
+      "critical": 0,
+      "high": 2,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "probe_only": 2,
+    "confirmed": 0,
+    "lint_only": 3,
+    "objects_tested": 1,
+    "checks_run": 3
+  },
+  "findings": [
+    {
+      "rule_id": "RLS-ANON-READ",
+      "title": "Anonymous users can read rows",
+      "object": "profiles",
+      "check": "anon.select",
+      "severity": "high",
+      "source": "probe-only",
+      "description": "Anyone holding the public anon key (it ships in every front-end) can read this data. expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/profiles",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 3
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/profiles?limit=1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
+      "fix_sql": "alter table public.\"profiles\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"profiles\";\nrevoke select on public.\"profiles\" from anon;",
+      "expected": "anon select: none",
+      "actual": "3 rows visible",
+      "lints": [],
+      "cell": "profiles:anon.select"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "profiles",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe-only",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/profiles",
+        "query": {
+          "id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 2
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/profiles?id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"profiles_select_own\" on public.\"profiles\"\n  for select to authenticated using ((select auth.uid()) = \"id\");",
+      "expected": "authenticated select: own",
+      "actual": "2 rows visible",
+      "lints": [],
+      "cell": "profiles:auth.select_others"
+    }
+  ],
+  "observations": [
+    {
+      "object": "profiles",
+      "check": "anon.select",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/profiles",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 206,
+        "count": 3
+      },
+      "cell": "profiles:anon.select"
+    },
+    {
+      "object": "profiles",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/profiles",
+        "query": {
+          "id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 2
+      },
+      "cell": "profiles:auth.select_others"
+    },
+    {
+      "object": "profiles",
+      "check": "anon.insert",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "primary key collides with an existing row",
+      "evidence": {},
+      "cell": "profiles:anon.insert"
+    },
+    {
+      "object": "profiles",
+      "check": "auth.insert_spoof",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "primary key collides with an existing row",
+      "evidence": {},
+      "cell": "profiles:auth.insert_spoof"
+    },
+    {
+      "object": "profiles",
+      "check": "anon.update",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "profiles:anon.update"
+    },
+    {
+      "object": "profiles",
+      "check": "anon.delete",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "profiles:anon.delete"
+    },
+    {
+      "object": "profiles",
+      "check": "auth.update_others",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "profiles:auth.update_others"
+    },
+    {
+      "object": "profiles",
+      "check": "auth.update_owner_change",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "profiles:auth.update_owner_change"
+    },
+    {
+      "object": "profiles",
+      "check": "auth.delete_others",
+      "outcome": "skipped",
+      "violation": false,
+      "detail": "could not create canary row",
+      "evidence": {},
+      "cell": "profiles:auth.delete_others"
+    },
+    {
+      "object": "profiles",
+      "check": "auth.metadata_escalation",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "user A edits their own user_metadata, then re-reads other users' rows",
+      "evidence": {
+        "metadata": {
+          "role": "admin",
+          "is_admin": true,
+          "admin": true,
+          "user_role": "admin"
+        },
+        "before_count": 2,
+        "method": "HEAD",
+        "path": "/rest/v1/profiles",
+        "query": {
+          "id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 2
+      },
+      "cell": "profiles:auth.metadata_escalation"
+    }
+  ],
+  "lints": [
+    {
+      "name": "function_search_path_mutable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Function Search Path Mutable",
+      "detail": "Function \\`public.handle_new_user\\` has a role mutable search_path"
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Public Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.handle_new_user()` can be executed by the `anon` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/handle_new_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.handle_new_user()` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/handle_new_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    }
+  ],
+  "lint_only": [
+    {
+      "name": "function_search_path_mutable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Function Search Path Mutable",
+      "detail": "Function \\`public.handle_new_user\\` has a role mutable search_path"
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Public Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.handle_new_user()` can be executed by the `anon` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/handle_new_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "object": "rpc/handle_new_user",
+      "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+      "detail": "Function `public.handle_new_user()` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/handle_new_user`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional."
+    }
+  ],
+  "stats": {
+    "discovery": {
+      "source": "openapi",
+      "relations": 1,
+      "rpcs": 0
+    },
+    "policy": "built-in conservative default",
+    "whitebox": "splinter",
+    "canaries_removed_at_end": 0,
+    "http": {
+      "requests": 12,
+      "write_requests": 1,
+      "data_write_requests": 0,
+      "by_method": {
+        "GET": 3,
+        "HEAD": 5,
+        "POST": 3,
+        "PUT": 1
+      }
+    }
+  },
+  "notes": []
+}

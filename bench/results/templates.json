@@ -1,0 +1,280 @@
+{
+  "commit": "ac671e0049f7c58830ea71379733cf64b151bf9c",
+  "templates": {
+    "todo-list": {
+      "audit": {
+        "findings": [],
+        "lint_only": [],
+        "lints": [],
+        "http": {
+          "requests": 8,
+          "write_requests": 0,
+          "data_write_requests": 0,
+          "by_method": {
+            "GET": 3,
+            "HEAD": 3,
+            "POST": 2
+          }
+        },
+        "duration_s": 0.43,
+        "notes": []
+      },
+      "dev": {
+        "findings": [],
+        "lint_only": [],
+        "lints": [],
+        "http": {
+          "requests": 19,
+          "write_requests": 8,
+          "data_write_requests": 7,
+          "by_method": {
+            "DELETE": 2,
+            "GET": 3,
+            "HEAD": 5,
+            "PATCH": 3,
+            "POST": 5,
+            "PUT": 1
+          }
+        },
+        "duration_s": 0.69,
+        "notes": []
+      }
+    },
+    "user-management": {
+      "audit": {
+        "findings": [
+          {
+            "rule": "RLS-ANON-READ",
+            "object": "profiles",
+            "check": "anon.select",
+            "severity": "high",
+            "source": "probe",
+            "actual": "3 rows visible"
+          }
+        ],
+        "lint_only": [],
+        "lints": [],
+        "http": {
+          "requests": 7,
+          "write_requests": 0,
+          "data_write_requests": 0,
+          "by_method": {
+            "GET": 3,
+            "HEAD": 2,
+            "POST": 2
+          }
+        },
+        "duration_s": 0.59,
+        "notes": []
+      },
+      "dev": {
+        "findings": [
+          {
+            "rule": "RLS-ANON-READ",
+            "object": "profiles",
+            "check": "anon.select",
+            "severity": "high",
+            "source": "probe-only",
+            "actual": "3 rows visible"
+          },
+          {
+            "rule": "RLS-BOLA-READ",
+            "object": "profiles",
+            "check": "auth.select_others",
+            "severity": "high",
+            "source": "probe-only",
+            "actual": "2 rows visible"
+          }
+        ],
+        "lint_only": [
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "function_search_path_mutable"
+          },
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "anon_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "authenticated_security_definer_function_executable"
+          }
+        ],
+        "lints": [
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "function_search_path_mutable"
+          },
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "anon_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "authenticated_security_definer_function_executable"
+          }
+        ],
+        "http": {
+          "requests": 12,
+          "write_requests": 1,
+          "data_write_requests": 0,
+          "by_method": {
+            "GET": 3,
+            "HEAD": 5,
+            "POST": 3,
+            "PUT": 1
+          }
+        },
+        "duration_s": 0.65,
+        "notes": []
+      }
+    },
+    "slack-clone": {
+      "audit": {
+        "findings": [
+          {
+            "rule": "RLS-BOLA-READ",
+            "object": "channels",
+            "check": "auth.select_others",
+            "severity": "high",
+            "source": "probe",
+            "actual": "2 rows visible"
+          },
+          {
+            "rule": "RLS-BOLA-READ",
+            "object": "messages",
+            "check": "auth.select_others",
+            "severity": "high",
+            "source": "probe",
+            "actual": "4 rows visible"
+          }
+        ],
+        "lint_only": [],
+        "lints": [],
+        "http": {
+          "requests": 21,
+          "write_requests": 0,
+          "data_write_requests": 0,
+          "by_method": {
+            "GET": 3,
+            "HEAD": 16,
+            "POST": 2
+          }
+        },
+        "duration_s": 0.54,
+        "notes": []
+      },
+      "dev": {
+        "findings": [
+          {
+            "rule": "RPC-ANON-WRITE",
+            "object": "rpc/create_user",
+            "check": "rpc.anon_side_effect",
+            "severity": "critical",
+            "source": "confirmed",
+            "actual": "allowed"
+          },
+          {
+            "rule": "RLS-BOLA-READ",
+            "object": "channels",
+            "check": "auth.select_others",
+            "severity": "high",
+            "source": "probe-only",
+            "actual": "2 rows visible"
+          },
+          {
+            "rule": "RLS-BOLA-READ",
+            "object": "messages",
+            "check": "auth.select_others",
+            "severity": "high",
+            "source": "probe-only",
+            "actual": "4 rows visible"
+          },
+          {
+            "rule": "RLS-BOLA-READ",
+            "object": "users",
+            "check": "auth.select_others",
+            "severity": "high",
+            "source": "probe-only",
+            "actual": "3 rows visible"
+          }
+        ],
+        "lint_only": [
+          {
+            "object": "role_permissions",
+            "lint": "rls_enabled_no_policy"
+          },
+          {
+            "object": "rpc/custom_access_token_hook",
+            "lint": "function_search_path_mutable"
+          },
+          {
+            "object": "rpc/authorize",
+            "lint": "anon_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "anon_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/authorize",
+            "lint": "authenticated_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "authenticated_security_definer_function_executable"
+          }
+        ],
+        "lints": [
+          {
+            "object": "role_permissions",
+            "lint": "rls_enabled_no_policy"
+          },
+          {
+            "object": "rpc/custom_access_token_hook",
+            "lint": "function_search_path_mutable"
+          },
+          {
+            "object": "rpc/authorize",
+            "lint": "anon_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/create_user",
+            "lint": "anon_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "anon_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/authorize",
+            "lint": "authenticated_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/create_user",
+            "lint": "authenticated_security_definer_function_executable"
+          },
+          {
+            "object": "rpc/handle_new_user",
+            "lint": "authenticated_security_definer_function_executable"
+          }
+        ],
+        "http": {
+          "requests": 38,
+          "write_requests": 9,
+          "data_write_requests": 8,
+          "by_method": {
+            "DELETE": 1,
+            "GET": 3,
+            "HEAD": 23,
+            "PATCH": 3,
+            "POST": 7,
+            "PUT": 1
+          }
+        },
+        "duration_s": 0.96,
+        "notes": []
+      }
+    }
+  }
+}

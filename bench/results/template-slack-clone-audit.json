@@ -1,0 +1,343 @@
+{
+  "tool": "rlsentry",
+  "version": "0.1.0",
+  "target": "http://127.0.0.1:54321",
+  "profile": "audit",
+  "started_at": "2026-12-18T12:11:48+00:00",
+  "duration_s": 0.54,
+  "summary": {
+    "findings": 2,
+    "by_severity": {
+      "critical": 0,
+      "high": 2,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "probe_only": 0,
+    "confirmed": 0,
+    "lint_only": 0,
+    "objects_tested": 7,
+    "checks_run": 14
+  },
+  "findings": [
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "channels",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column created_by)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/channels",
+        "query": {
+          "created_by": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 2
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/channels?created_by=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"channels_select_own\" on public.\"channels\"\n  for select to authenticated using ((select auth.uid()) = \"created_by\");",
+      "expected": "authenticated select: own",
+      "actual": "2 rows visible",
+      "lints": [],
+      "cell": "channels:auth.select_others"
+    },
+    {
+      "rule_id": "RLS-BOLA-READ",
+      "title": "Users can read other users' rows (BOLA)",
+      "object": "messages",
+      "check": "auth.select_others",
+      "severity": "high",
+      "source": "probe",
+      "description": "Any signed-in user can read rows that belong to someone else (OWASP API1:2023 Broken Object Level Authorization). rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/messages",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 4
+      },
+      "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/messages?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
+      "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"messages_select_own\" on public.\"messages\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");",
+      "expected": "authenticated select: own",
+      "actual": "4 rows visible",
+      "lints": [],
+      "cell": "messages:auth.select_others"
+    }
+  ],
+  "observations": [
+    {
+      "object": "channels",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/channels",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "channels:anon.select"
+    },
+    {
+      "object": "channels",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column created_by)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/channels",
+        "query": {
+          "created_by": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 2
+      },
+      "cell": "channels:auth.select_others"
+    },
+    {
+      "object": "messages",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/messages",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "messages:anon.select"
+    },
+    {
+      "object": "messages",
+      "check": "auth.select_others",
+      "outcome": "allowed",
+      "violation": true,
+      "detail": "rows not owned by the caller (owner column user_id)",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/messages",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 4
+      },
+      "cell": "messages:auth.select_others"
+    },
+    {
+      "object": "role_permissions",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/role_permissions",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "role_permissions:anon.select"
+    },
+    {
+      "object": "role_permissions",
+      "check": "auth.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected authenticated select: all",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/role_permissions",
+        "query": {
+          "limit": "1"
+        },
+        "as": "user_a",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "role_permissions:auth.select"
+    },
+    {
+      "object": "users",
+      "check": "anon.select",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "expected anon select: none",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/users",
+        "query": {
+          "limit": "1"
+        },
+        "as": "anon",
+        "status": 200,
+        "count": 0
+      },
+      "cell": "users:anon.select"
+    },
+    {
+      "object": "users",
+      "check": "auth.select",
+      "outcome": "allowed",
+      "violation": false,
+      "detail": "expected authenticated select: all",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/users",
+        "query": {
+          "limit": "1"
+        },
+        "as": "user_a",
+        "status": 206,
+        "count": 4
+      },
+      "cell": "users:auth.select"
+    },
+    {
+      "object": "rpc/authorize",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon cannot call",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/authorize",
+        "as": "anon",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/authorize:rpc.anon"
+    },
+    {
+      "object": "rpc/authorize",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/authorize",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/authorize:rpc.auth_others"
+    },
+    {
+      "object": "rpc/create_user",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon cannot call",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/create_user",
+        "as": "anon",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/create_user:rpc.anon"
+    },
+    {
+      "object": "rpc/create_user",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/create_user",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/create_user:rpc.auth_others"
+    },
+    {
+      "object": "rpc/custom_access_token_hook",
+      "check": "rpc.anon",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "anon cannot call",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/custom_access_token_hook",
+        "as": "anon",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/custom_access_token_hook:rpc.anon"
+    },
+    {
+      "object": "rpc/custom_access_token_hook",
+      "check": "rpc.auth_others",
+      "outcome": "denied",
+      "violation": false,
+      "detail": "function returns other users' rows to user A",
+      "evidence": {
+        "method": "HEAD",
+        "path": "/rest/v1/rpc/custom_access_token_hook",
+        "query": {
+          "user_id": "neq.a1111111-1111-4111-8111-111111111111"
+        },
+        "as": "user_a",
+        "status": 404,
+        "count": null
+      },
+      "cell": "rpc/custom_access_token_hook:rpc.auth_others"
+    }
+  ],
+  "lints": [],
+  "lint_only": [],
+  "stats": {
+    "discovery": {
+      "source": "openapi",
+      "relations": 4,
+      "rpcs": 3
+    },
+    "policy": "built-in conservative default",
+    "whitebox": "not run",
+    "canaries_removed_at_end": 0,
+    "http": {
+      "requests": 21,
+      "write_requests": 0,
+      "data_write_requests": 0,
+      "by_method": {
+        "GET": 3,
+        "HEAD": 16,
+        "POST": 2
+      }
+    }
+  },
+  "notes": []
+}
