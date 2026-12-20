@@ -69,6 +69,8 @@ class Prober:
     write_probes: bool = False
     observations: list[Observation] = field(default_factory=list)
     _pending_cleanup: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    _kept: list[tuple[str, dict[str, Any]]] = field(default_factory=list)   # needed by later probes
+    _removed: int = 0
     _joined: dict[str, Any] = field(default_factory=dict)   # membership table -> tenant id A joined
 
     # ================================================================ helpers
@@ -94,6 +96,27 @@ class Prober:
         r = self.client.request("HEAD", self._url(obj), params=params,
                                 headers=self._h(ident, {"Prefer": "count=exact"}), role=ident.name)
         return r.status_code, parse_count(r.headers.get("content-range"))
+
+    def _scalar_is_empty(self, ident: Identity, obj: str) -> bool:
+        """True when a function answers with one scalar that carries no data
+        (null, false, "", {} or an object of nulls). Only the emptiness is
+        kept, never the value. A set-returning function answers with a JSON
+        list, which is left to the row count."""
+        r = self.client.get(self._url(obj), headers=self._h(ident), role=ident.name)
+        if r.status_code >= 400:
+            return False
+        try:
+            v = r.json()
+        except ValueError:
+            return False
+        if isinstance(v, list):
+            return False
+        if isinstance(v, dict):
+            # {"success": false, "error": "Forbidden"} is a refusal written as data
+            if v.get("success") is False or v.get("ok") is False or ("error" in v and v["error"]):
+                return True
+            return all(x in (None, False, "", [], {}) for x in v.values())
+        return v in (None, False, "")
 
     def _read(self, ident: Identity, obj: str, check: str, params: dict[str, str],
               violation_if_rows: bool, detail: str) -> Observation:
@@ -122,26 +145,28 @@ class Prober:
         return [u for u in (self.user_a, self.user_b) if u and u.token]
 
     # ================================================================== reads
-    def _seed_read_canary(self, rel: Relation, pol: ObjectPolicy) -> None:
+    def _seed_read_canary(self, rel: Relation, pol: ObjectPolicy) -> bool:
         """dev/ci: plant one row owned by user B, so read checks do not depend on
-        whatever data the table happens to hold (a brand-new table in CI is empty)."""
+        whatever data the table happens to hold (a brand-new table in CI is empty).
+        Returns True when a row was planted."""
         b = self.user_b
         if not (self.write_probes and self.db and b and b.user_id) or pol.tenant:
-            return
+            return False
         info = self.db.tables().get(rel.name)
         if not info or info.kind != "table" or not info.pk:
-            return
+            return False
         if any(ci.fk_table and not (ci.fk_schema == "auth" and ci.fk_table == "users")
                for ci in info.columns.values()):
-            return  # e.g. membership tables: a canary there would change who belongs where
+            return False  # e.g. membership tables: a canary there would change who belongs where
         owner = pol.owner_column if pol.owner_column in info.columns else None
         pk = self.db.insert_canary(rel.name, owner, b.user_id)
         if pk:
             self._pending_cleanup.append((rel.name, pk))
+        return bool(pk)
 
     def probe_reads(self, rel: Relation, pol: ObjectPolicy) -> None:
         name = rel.name
-        self._seed_read_canary(rel, pol)
+        seeded = self._seed_read_canary(rel, pol)
         # anon
         self._read(self.anon, name, "anon.select", {"limit": "1"},
                    not pol.allows("anon", "select", "all"),
@@ -161,8 +186,11 @@ class Prober:
                            not pol.allows("authenticated", "select", "all"),
                            f"rows outside {u.name}'s tenants {ids}")
         elif pol.owner_column and pol.owner_column in rel.columns:
-            # one observation per relation: worst case of user A and user B
-            obs = [self._read_silent(u, name, {pol.owner_column: f"neq.{u.user_id}"}) for u in users]
+            # one observation per relation: worst case of user A and user B. When a canary
+            # owned by B was planted, only A judges: the canary (e.g. a role row copied from
+            # an admin template) may itself have widened what B can see.
+            readers = [u for u in users if not (seeded and u is self.user_b)] or users
+            obs = [self._read_silent(u, name, {pol.owner_column: f"neq.{u.user_id}"}) for u in readers]
             best = max(obs, key=lambda o: (o["count"] or 0))
             violation = not pol.allows("authenticated", "select", "all")
             outcome = Outcome.ALLOWED if (best["count"] or 0) > 0 else (
@@ -234,7 +262,7 @@ class Prober:
             exists = self.db.row_exists(name, pk)
             if exists:
                 if keep:
-                    self._pending_cleanup.append((name, pk))
+                    self._kept.append((name, pk))
                 else:
                     self.db.delete_rows(name, pk)
             outcome = Outcome.ALLOWED if exists else Outcome.DENIED
@@ -388,6 +416,10 @@ class Prober:
             if status >= 400:
                 self._record(obj, "rpc.anon", Outcome.DENIED if status in (401, 403, 404) else Outcome.ERROR,
                              False, "anon cannot call", **ev)
+            elif n == 1 and self._scalar_is_empty(self.anon, obj):
+                # a scalar function always reports one row; null / false / {} for anon is "nothing"
+                self._record(obj, "rpc.anon", Outcome.DENIED, False,
+                             "function returns an empty scalar (null/false) to anon", **ev, value="empty")
             elif n is not None:
                 self._record(obj, "rpc.anon", Outcome.ALLOWED if n > 0 else Outcome.DENIED, rp.anon != "all",
                              f"function returns {n} rows to anon", **ev)
@@ -439,16 +471,22 @@ class Prober:
                             "verified_by": "database (rolled back)", **r})
 
     # ================================================================ cleanup
-    def cleanup(self) -> int:
-        n = 0
+    def _flush(self, rows: list[tuple[str, dict[str, Any]]]) -> None:
+        """Remove canary rows. Called as soon as an object's probes are done, so
+        a canary (e.g. a role row copied from a template) never influences the
+        probes of another object."""
         if self.db:
-            for table, pk in reversed(self._pending_cleanup):
+            for table, pk in reversed(rows):
                 try:
                     if self.db.row_exists(table, pk):
                         self.db.delete_rows(table, pk)
-                        n += 1
+                        self._removed += 1
                 except Exception:  # noqa: BLE001 - best effort, reported below
                     log.warning("could not remove canary from %s", table)
-            self._pending_cleanup.clear()
-        return n
+        rows.clear()
+
+    def cleanup(self) -> int:
+        self._flush(self._pending_cleanup)
+        self._flush(self._kept)
+        return self._removed
 

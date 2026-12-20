@@ -17,6 +17,10 @@ from psycopg.rows import dict_row
 from .models import LintItem
 
 SECURITY_CATEGORY = "SECURITY"
+# Lints that fire for every table a role can see, whatever its policies say.
+# They are not a warning about this object's access rules, so they neither
+# confirm a finding nor count as a separate lint-only warning.
+GENERIC_LINTS = {"pg_graphql_anon_table_exposed", "pg_graphql_authenticated_table_exposed"}
 
 
 def splinter_sql() -> str:
@@ -36,7 +40,7 @@ def run_splinter(db_url: str, schema: str = "public") -> list[LintItem]:
         conn.rollback()
     for r in rows:
         meta = r.get("metadata") or {}
-        if SECURITY_CATEGORY not in (r.get("categories") or []):
+        if SECURITY_CATEGORY not in (r.get("categories") or []) or r["name"] in GENERIC_LINTS:
             continue
         if meta.get("schema") not in (schema, None):
             continue

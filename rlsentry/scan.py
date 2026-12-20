@@ -147,6 +147,7 @@ def run_scan(cfg: ScanConfig) -> ScanResult:
             prober.probe_reads(rel, pol)
             if write_mode:
                 prober.probe_writes(rel, pol)
+            prober._flush(prober._pending_cleanup)   # this object's canaries go before the next object
         prober.probe_rpcs()
         if write_mode:
             prober.probe_metadata_escalation(rels)

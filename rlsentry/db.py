@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -19,6 +20,18 @@ from typing import Any
 import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
+
+# A canary must never hand a test identity more power than it has: a copied
+# role row such as (user_b, 'admin') would make every later read by user_b look
+# like a leak. Enum labels that name a privileged role are therefore avoided.
+_PRIVILEGED = re.compile(r"admin|owner|super|master|root|staff|moderat|manager|gestor|dono", re.I)
+
+
+def _safe_label(col: "ColumnInfo", current: Any) -> Any:
+    if not col.enum_labels or not isinstance(current, str) or not _PRIVILEGED.search(current):
+        return current
+    plain = [lb for lb in col.enum_labels if not _PRIVILEGED.search(lb)]
+    return plain[0] if plain else current
 
 CANARY_TEXT = "rlsentry-canary"
 
@@ -33,6 +46,7 @@ class ColumnInfo:
     fk_table: str | None = None
     fk_schema: str | None = None
     fk_column: str | None = None
+    enum_labels: list[str] = field(default_factory=list)   # for enum-typed columns
 
 
 @dataclass
@@ -96,6 +110,18 @@ class Database:
             if t and f["col"] in t.columns:
                 ci = t.columns[f["col"]]
                 ci.fk_schema, ci.fk_table, ci.fk_column = f["fschema"], f["ftbl"], f["fcol"]
+        enums = self.conn.execute(
+            """select c.relname as tbl, a.attname as col, array_agg(e.enumlabel order by e.enumsortorder) as labels
+               from pg_attribute a
+               join pg_class c on c.oid = a.attrelid
+               join pg_namespace n on n.oid = c.relnamespace
+               join pg_enum e on e.enumtypid = a.atttypid
+               where n.nspname = %s and a.attnum > 0 and not a.attisdropped
+               group by c.relname, a.attname""", (self.schema,)).fetchall()
+        for e in enums:
+            t = out.get(e["tbl"])
+            if t and e["col"] in t.columns:
+                t.columns[e["col"]].enum_labels = list(e["labels"])
         pks = self.conn.execute(
             """select cl.relname as tbl, a.attname as col from pg_index i
                join pg_class cl on cl.oid = i.indrelid
@@ -128,9 +154,8 @@ class Database:
         row = self.conn.execute(q + sql.SQL(" limit 1"), params).fetchone()
         return row["v"] if row else None
 
-    def synth_row(self, table: str, owner_col: str | None, owner_uid: str | None,
-                  for_api: bool = False) -> dict[str, Any] | None:
-        """Build a minimal valid row. Returns None if that is not possible."""
+    def _minimal_row(self, table: str, owner_col: str | None, owner_uid: str | None) -> dict[str, Any] | None:
+        """Fill only the columns that must be given, with generic values."""
         info = self.tables()[table]
         row: dict[str, Any] = {}
         for name, col in info.columns.items():
@@ -150,26 +175,113 @@ class Database:
                 v = self._fk_value(col, avoid, table)
                 if v is None:
                     return None
-                row[name] = str(v) if for_api else v
+                row[name] = v
                 continue
-            row[name] = _synth_value(col.data_type, for_api)
+            row[name] = _synth_value(col.data_type, for_api=False)
             if row[name] is None:
                 return None
         return row
 
-    # ------------------------------------------------------------- canaries
-    def insert_canary(self, table: str, owner_col: str | None, owner_uid: str | None) -> dict[str, Any] | None:
-        row = self.synth_row(table, owner_col, owner_uid)
-        if row is None:
-            return None
+    def _fk_candidates(self, col: ColumnInfo, limit: int = 20) -> list[Any]:
+        q = sql.SQL("select distinct {fc} as v from {fs}.{ft} limit %s").format(
+            fc=sql.Identifier(col.fk_column), fs=sql.Identifier(col.fk_schema), ft=sql.Identifier(col.fk_table))
+        return [r["v"] for r in self.conn.execute(q, (limit,)).fetchall()]
+
+    def _cloned_rows(self, table: str, owner_col: str | None, owner_uid: str | None):
+        """Rows copied from existing ones, so app-specific checks, enums and
+        formats are already satisfied; only the key, the owner and (in a second
+        variant) the free-text values are changed."""
         info = self.tables()[table]
-        q = sql.SQL("insert into {s}.{t} ({cols}) values ({vals}) returning {pk}").format(
+        templates = self.conn.execute(sql.SQL("select * from {s}.{t} order by 1 limit 20").format(
+            s=sql.Identifier(self.schema), t=sql.Identifier(table))).fetchall()
+        for tpl in templates:
+            for uniquify_text in (False, True):
+                tag = uuid.uuid4().hex[:6]
+                row: dict[str, Any] = {}
+                for name, col in info.columns.items():
+                    if col.identity == "ALWAYS":
+                        continue
+                    if name == owner_col:
+                        row[name] = owner_uid
+                        continue
+                    v = _safe_label(col, tpl.get(name))
+                    if col.data_type in {"json", "jsonb"} and v is not None:
+                        v = psycopg.types.json.Jsonb(v)
+                    if (uniquify_text and isinstance(v, str) and not col.fk_table and name not in info.pk
+                            and col.data_type in {"text", "character varying", "citext"}):
+                        v = f"rlsentry{tag}{v}"
+                    row[name] = v
+                for k in info.pk:
+                    col = info.columns[k]
+                    if k == owner_col or col.fk_table:
+                        continue
+                    if col.identity or (col.has_default and col.data_type in {"integer", "bigint", "smallint"}):
+                        row.pop(k, None)
+                    elif col.data_type == "uuid":
+                        row[k] = uuid.uuid4()
+                    else:
+                        row[k] = _synth_value(col.data_type, for_api=False)
+                yield row
+                # another value of an enum column, for unique keys such as (user_id, role)
+                for name, col in info.columns.items():
+                    if col.enum_labels and name not in info.pk:
+                        for label in col.enum_labels:
+                            if label != row.get(name) and not _PRIVILEGED.search(label):
+                                yield {**row, name: label}
+                # composite keys made of references (e.g. favorites): try other targets
+                for k in info.pk:
+                    col = info.columns[k]
+                    if k == owner_col or not col.fk_table or col.fk_schema == "auth":
+                        continue
+                    for cand in self._fk_candidates(col):
+                        if cand != row.get(k):
+                            yield {**row, k: cand}
+
+    def _insert_sql(self, table: str, row: dict[str, Any]) -> sql.Composed:
+        info = self.tables()[table]
+        return sql.SQL("insert into {s}.{t} ({cols}) values ({vals}) returning {pk}").format(
             s=sql.Identifier(self.schema), t=sql.Identifier(table),
             cols=sql.SQL(", ").join(map(sql.Identifier, row)),
             vals=sql.SQL(", ").join(sql.Placeholder() * len(row)),
             pk=sql.SQL(", ").join(map(sql.Identifier, info.pk)))
+
+    def _insertable(self, table: str, row: dict[str, Any]) -> bool:
+        """Would the database owner be able to insert this row? Tried and rolled back."""
         try:
-            got = self.conn.execute(q, list(row.values())).fetchone()
+            with self.conn.transaction(force_rollback=True):
+                self.conn.execute(self._insert_sql(table, row), list(row.values()))
+            return True
+        except psycopg.Error:
+            return False
+
+    def valid_row(self, table: str, owner_col: str | None, owner_uid: str | None,
+                  max_tries: int = 60) -> dict[str, Any] | None:
+        """A row the table itself accepts, so that a refused API write can only
+        mean the access rules refused it (not a check or a key collision)."""
+        first = self._minimal_row(table, owner_col, owner_uid)
+        candidates = ([first] if first else [])
+        for i, row in enumerate(candidates + list(self._cloned_rows(table, owner_col, owner_uid))):
+            if i >= max_tries:
+                break
+            if self._insertable(table, row):
+                return row
+        return None
+
+    def synth_row(self, table: str, owner_col: str | None, owner_uid: str | None,
+                  for_api: bool = False) -> dict[str, Any] | None:
+        """Build a valid row. Returns None if that is not possible."""
+        row = self.valid_row(table, owner_col, owner_uid)
+        if row is None or not for_api:
+            return row
+        return {k: _api_value(v) for k, v in row.items()}
+
+    # ------------------------------------------------------------- canaries
+    def insert_canary(self, table: str, owner_col: str | None, owner_uid: str | None) -> dict[str, Any] | None:
+        row = self.valid_row(table, owner_col, owner_uid)
+        if row is None:
+            return None
+        try:
+            got = self.conn.execute(self._insert_sql(table, row), list(row.values())).fetchone()
         except psycopg.Error:
             return None
         return {k: (str(v) if isinstance(v, uuid.UUID) else v) for k, v in got.items()}
@@ -319,3 +431,20 @@ def _synth_value(data_type: str, for_api: bool) -> Any:
     if dt in {"json", "jsonb"}:
         return {} if for_api else psycopg.types.json.Jsonb({})
     return None
+
+
+def _api_value(v: Any) -> Any:
+    """A database value as it is sent in a JSON request body."""
+    import datetime
+    import decimal
+    if isinstance(v, uuid.UUID):
+        return str(v)
+    if isinstance(v, (datetime.datetime, datetime.date, datetime.time)):
+        return v.isoformat()
+    if isinstance(v, decimal.Decimal):
+        return str(v)
+    if isinstance(v, psycopg.types.json.Jsonb):
+        return v.obj
+    if isinstance(v, list):
+        return [_api_value(x) for x in v]
+    return v
