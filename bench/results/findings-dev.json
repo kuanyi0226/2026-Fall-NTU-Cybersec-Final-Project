@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "target": "http://127.0.0.1:5173/ -> http://127.0.0.1:54321",
   "profile": "dev",
-  "started_at": "2026-12-18T12:12:48+00:00",
+  "started_at": "2026-12-22T17:10:40+00:00",
   "duration_s": 3.06,
   "summary": {
     "findings": 34,
@@ -103,13 +103,13 @@
         "method": "DELETE",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.1bae1b73-0183-40fd-a3bd-c37ab0b68c09"
+          "id": "eq.2b95fe6d-36ef-4104-94e3-1e80a1e429a5"
         },
         "status": 204,
         "verified_by": "database",
         "as": "anon"
       },
-      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.1bae1b73-0183-40fd-a3bd-c37ab0b68c09' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\"",
+      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.2b95fe6d-36ef-4104-94e3-1e80a1e429a5' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\"",
       "fix_sql": "alter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke delete on public.\"v01_notes\" from anon;",
       "expected": "anon delete: none",
       "actual": "allowed",
@@ -130,14 +130,14 @@
         "method": "POST",
         "path": "/rest/v1/v01_notes",
         "body": {
-          "id": "642ccca1-9f36-4934-b23e-8614ba9c8037",
+          "id": "e51c6773-2eb1-4468-9276-dae5ce22a526",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 201,
         "verified_by": "database",
         "as": "anon"
       },
-      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v01_notes \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"642ccca1-9f36-4934-b23e-8614ba9c8037\", \"user_id\": \"a1111111-1111-4111-8111-111111111111\"}'",
+      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v01_notes \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"e51c6773-2eb1-4468-9276-dae5ce22a526\", \"user_id\": \"a1111111-1111-4111-8111-111111111111\"}'",
       "fix_sql": "alter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke insert on public.\"v01_notes\" from anon;",
       "expected": "anon insert: none",
       "actual": "allowed",
@@ -158,7 +158,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.c14e2c89-8c9b-4fc0-8372-810fe5c81a04"
+          "id": "eq.32aaa382-4484-4419-9e88-dab414f9ba16"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -167,7 +167,7 @@
         "verified_by": "database",
         "as": "anon"
       },
-      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.c14e2c89-8c9b-4fc0-8372-810fe5c81a04' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"title\": \"rlsentry-modified\"}'",
+      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.32aaa382-4484-4419-9e88-dab414f9ba16' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"title\": \"rlsentry-modified\"}'",
       "fix_sql": "alter table public.\"v01_notes\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v01_notes\";\nrevoke update on public.\"v01_notes\" from anon;",
       "expected": "anon update: none",
       "actual": "allowed",
@@ -199,12 +199,12 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v07_invoices?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
       "fix_sql": "-- user_metadata is writable by the user. Store roles in app_metadata\n-- (only the service role can change it) and check that instead:\n--   (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'",
       "expected": "",
-      "actual": "6 rows visible",
+      "actual": "3 rows visible",
       "lints": [
         "rls_references_user_metadata"
       ],
@@ -303,13 +303,13 @@
         "method": "DELETE",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.b7bcb925-cabd-452f-b038-bcf90932c899"
+          "id": "eq.7c77c160-8a6f-477d-8102-2959770a3e44"
         },
         "status": 204,
         "verified_by": "database",
         "as": "anon"
       },
-      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.b7bcb925-cabd-452f-b038-bcf90932c899' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\"",
+      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.7c77c160-8a6f-477d-8102-2959770a3e44' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\"",
       "fix_sql": "alter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke delete on public.\"v13_todos\" from anon;",
       "expected": "anon delete: none",
       "actual": "allowed",
@@ -330,14 +330,14 @@
         "method": "POST",
         "path": "/rest/v1/v13_todos",
         "body": {
-          "id": "8d7658ed-45d3-4e47-90f1-a706655e7261",
+          "id": "5f204cfc-8524-470e-8b65-44e0e41541ce",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 201,
         "verified_by": "database",
         "as": "anon"
       },
-      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v13_todos \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"8d7658ed-45d3-4e47-90f1-a706655e7261\", \"user_id\": \"a1111111-1111-4111-8111-111111111111\"}'",
+      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v13_todos \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"5f204cfc-8524-470e-8b65-44e0e41541ce\", \"user_id\": \"a1111111-1111-4111-8111-111111111111\"}'",
       "fix_sql": "alter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke insert on public.\"v13_todos\" from anon;",
       "expected": "anon insert: none",
       "actual": "allowed",
@@ -358,7 +358,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.e0e0bebd-2485-4cd4-8abd-345e124025b1"
+          "id": "eq.32c905ab-310b-4516-aa2c-98af73851fdd"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -367,7 +367,7 @@
         "verified_by": "database",
         "as": "anon"
       },
-      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.e0e0bebd-2485-4cd4-8abd-345e124025b1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"title\": \"rlsentry-modified\"}'",
+      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.32c905ab-310b-4516-aa2c-98af73851fdd' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" \\\n  -H 'Content-Type: application/json' -d '{\"title\": \"rlsentry-modified\"}'",
       "fix_sql": "alter table public.\"v13_todos\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v13_todos\";\nrevoke update on public.\"v13_todos\" from anon;",
       "expected": "anon update: none",
       "actual": "allowed",
@@ -383,18 +383,18 @@
       "check": "rpc.anon",
       "severity": "high",
       "source": "confirmed",
-      "description": "A SECURITY DEFINER function runs as its owner and ignores RLS. function returns 11 rows to anon",
+      "description": "A SECURITY DEFINER function runs as its owner and ignores RLS. function returns 5 rows to anon",
       "evidence": {
         "method": "HEAD",
         "path": "/rest/v1/rpc/v10_list_contacts",
         "as": "anon",
         "status": 200,
-        "count": 11
+        "count": 5
       },
       "repro_curl": "curl -sS -I http://127.0.0.1:54321/rest/v1/rpc/v10_list_contacts \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
       "fix_sql": "alter function public.\"v10_list_contacts\" security invoker;\n-- or, if it must stay SECURITY DEFINER:\nrevoke execute on function public.\"v10_list_contacts\" from anon, authenticated, public;",
       "expected": "",
-      "actual": "11 rows visible",
+      "actual": "5 rows visible",
       "lints": [
         "anon_security_definer_function_executable",
         "authenticated_security_definer_function_executable"
@@ -417,12 +417,12 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/rpc/v10_list_contacts?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
       "fix_sql": "alter function public.\"v10_list_contacts\" security invoker;\n-- or, if it must stay SECURITY DEFINER:\nrevoke execute on function public.\"v10_list_contacts\" from anon, authenticated, public;",
       "expected": "",
-      "actual": "6 rows visible",
+      "actual": "3 rows visible",
       "lints": [
         "anon_security_definer_function_executable",
         "authenticated_security_definer_function_executable"
@@ -468,13 +468,13 @@
         "method": "DELETE",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.2d1334d6-e59e-4822-b097-c7e0c5c5aea0"
+          "id": "eq.f2a2846a-aeb6-4cea-afde-f1528a88cb53"
         },
         "status": 204,
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.2d1334d6-e59e-4822-b097-c7e0c5c5aea0' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\"",
+      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.f2a2846a-aeb6-4cea-afde-f1528a88cb53' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\"",
       "fix_sql": "create policy \"v01_notes_delete_own\" on public.\"v01_notes\"\n  for delete to authenticated using ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated delete: own",
       "actual": "allowed",
@@ -495,14 +495,14 @@
         "method": "POST",
         "path": "/rest/v1/v01_notes",
         "body": {
-          "id": "e5ff1d38-42c8-42f7-b39c-76fa47eee5da",
+          "id": "c4efdbc8-5334-4502-9233-a81f9d230e80",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 201,
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v01_notes \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"e5ff1d38-42c8-42f7-b39c-76fa47eee5da\", \"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
+      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v01_notes \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"c4efdbc8-5334-4502-9233-a81f9d230e80\", \"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
       "fix_sql": "create policy \"v01_notes_insert_own\" on public.\"v01_notes\"\n  for insert to authenticated with check ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated insert: own",
       "actual": "allowed",
@@ -550,7 +550,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.21f820c1-53e7-4fe2-af6f-2db50f0c04b2"
+          "id": "eq.4c87fe1d-ef23-45a5-a930-c60acdd215c0"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -559,7 +559,7 @@
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.21f820c1-53e7-4fe2-af6f-2db50f0c04b2' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"title\": \"rlsentry-modified\"}'",
+      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.4c87fe1d-ef23-45a5-a930-c60acdd215c0' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"title\": \"rlsentry-modified\"}'",
       "fix_sql": "create policy \"v01_notes_update_own\" on public.\"v01_notes\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated update: own",
       "actual": "allowed",
@@ -630,14 +630,14 @@
         "method": "POST",
         "path": "/rest/v1/v04_posts",
         "body": {
-          "id": "0c742069-e22e-40af-a92a-ec8289b5adb3",
+          "id": "1c8d637f-298c-41ae-81df-f09e5f24add3",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 201,
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v04_posts \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"0c742069-e22e-40af-a92a-ec8289b5adb3\", \"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
+      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v04_posts \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"1c8d637f-298c-41ae-81df-f09e5f24add3\", \"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
       "fix_sql": "create policy \"v04_posts_insert_own\" on public.\"v04_posts\"\n  for insert to authenticated with check ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated insert: own",
       "actual": "allowed",
@@ -658,13 +658,13 @@
         "method": "DELETE",
         "path": "/rest/v1/v06_comments",
         "query": {
-          "id": "eq.06cd005f-00ef-4b83-a4a2-840f64743be1"
+          "id": "eq.404f5745-8536-459b-8a5c-3afe686aeb98"
         },
         "status": 204,
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v06_comments?id=eq.06cd005f-00ef-4b83-a4a2-840f64743be1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\"",
+      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v06_comments?id=eq.404f5745-8536-459b-8a5c-3afe686aeb98' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\"",
       "fix_sql": "create policy \"v06_comments_delete_own\" on public.\"v06_comments\"\n  for delete to authenticated using ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated delete: own",
       "actual": "allowed",
@@ -715,12 +715,12 @@
         },
         "as": "anon",
         "status": 206,
-        "count": 11
+        "count": 5
       },
       "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v09_salary_view?limit=1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $SUPABASE_ANON_KEY\" -H 'Prefer: count=exact'",
       "fix_sql": "alter table public.\"v09_salary_view\" enable row level security;\n-- remove every policy that grants this to anon / public, e.g.\n-- drop policy \"<name>\" on public.\"v09_salary_view\";\nrevoke select on public.\"v09_salary_view\" from anon;",
       "expected": "anon select: none",
-      "actual": "11 rows visible",
+      "actual": "5 rows visible",
       "lints": [
         "security_definer_view"
       ],
@@ -742,12 +742,12 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "repro_curl": "curl -sS -I 'http://127.0.0.1:54321/rest/v1/v09_salary_view?user_id=neq.a1111111-1111-4111-8111-111111111111' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" -H 'Prefer: count=exact'",
       "fix_sql": "-- replace the permissive SELECT policy with an owner check\ncreate policy \"v09_salary_view_select_own\" on public.\"v09_salary_view\"\n  for select to authenticated using ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated select: own",
-      "actual": "6 rows visible",
+      "actual": "3 rows visible",
       "lints": [
         "security_definer_view"
       ],
@@ -792,13 +792,13 @@
         "method": "DELETE",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.55b05d6f-8b3c-4c1d-aa7f-21d3156278a3"
+          "id": "eq.8bc7a066-9f2f-4020-aba8-8452f5fe375d"
         },
         "status": 204,
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.55b05d6f-8b3c-4c1d-aa7f-21d3156278a3' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\"",
+      "repro_curl": "curl -sS -X DELETE 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.8bc7a066-9f2f-4020-aba8-8452f5fe375d' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\"",
       "fix_sql": "create policy \"v13_todos_delete_own\" on public.\"v13_todos\"\n  for delete to authenticated using ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated delete: own",
       "actual": "allowed",
@@ -819,14 +819,14 @@
         "method": "POST",
         "path": "/rest/v1/v13_todos",
         "body": {
-          "id": "f04962bc-6695-4618-9f42-a79aca196aba",
+          "id": "93acb412-8a35-4961-ba97-98c0f42b7371",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 201,
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v13_todos \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"f04962bc-6695-4618-9f42-a79aca196aba\", \"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
+      "repro_curl": "curl -sS -X POST http://127.0.0.1:54321/rest/v1/v13_todos \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"id\": \"93acb412-8a35-4961-ba97-98c0f42b7371\", \"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
       "fix_sql": "create policy \"v13_todos_insert_own\" on public.\"v13_todos\"\n  for insert to authenticated with check ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated insert: own",
       "actual": "allowed",
@@ -874,7 +874,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.cbaabdeb-3f1c-4107-84ad-cc1db7221ba1"
+          "id": "eq.c6f3b148-a333-4f84-9eeb-f78ffdaad028"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -883,7 +883,7 @@
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.cbaabdeb-3f1c-4107-84ad-cc1db7221ba1' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"title\": \"rlsentry-modified\"}'",
+      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.c6f3b148-a333-4f84-9eeb-f78ffdaad028' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"title\": \"rlsentry-modified\"}'",
       "fix_sql": "create policy \"v13_todos_update_own\" on public.\"v13_todos\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated update: own",
       "actual": "allowed",
@@ -904,7 +904,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.fe818b8c-0214-4707-a3ab-f86250d96a0c"
+          "id": "eq.5ac39f64-acaf-4219-90d3-a6cf5267c538"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -913,7 +913,7 @@
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.fe818b8c-0214-4707-a3ab-f86250d96a0c' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
+      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v01_notes?id=eq.5ac39f64-acaf-4219-90d3-a6cf5267c538' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
       "fix_sql": "create policy \"v01_notes_update_own\" on public.\"v01_notes\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated update: own",
       "actual": "allowed",
@@ -934,7 +934,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v05_documents",
         "query": {
-          "id": "eq.93c0dc3e-16aa-47d5-af9b-36494a7d58b3"
+          "id": "eq.77046261-4034-4e32-9eb6-b6693c9ebec2"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -943,7 +943,7 @@
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v05_documents?id=eq.93c0dc3e-16aa-47d5-af9b-36494a7d58b3' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
+      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v05_documents?id=eq.77046261-4034-4e32-9eb6-b6693c9ebec2' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
       "fix_sql": "create policy \"v05_documents_update_own\" on public.\"v05_documents\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated update: own",
       "actual": "allowed",
@@ -964,7 +964,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.18032b24-9370-496d-9b50-398efd4ad540"
+          "id": "eq.52f73bb6-044e-4324-a9c4-e7f7762c96bf"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -973,7 +973,7 @@
         "verified_by": "database",
         "as": "user_a"
       },
-      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.18032b24-9370-496d-9b50-398efd4ad540' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
+      "repro_curl": "curl -sS -X PATCH 'http://127.0.0.1:54321/rest/v1/v13_todos?id=eq.52f73bb6-044e-4324-a9c4-e7f7762c96bf' \\\n  -H \"apikey: $SUPABASE_ANON_KEY\" -H \"Authorization: Bearer $USER_A_TOKEN\" \\\n  -H 'Content-Type: application/json' -d '{\"user_id\": \"b2222222-2222-4222-8222-222222222222\"}'",
       "fix_sql": "create policy \"v13_todos_update_own\" on public.\"v13_todos\"\n  for update to authenticated using ((select auth.uid()) = \"user_id\") with check ((select auth.uid()) = \"user_id\");",
       "expected": "authenticated update: own",
       "actual": "allowed",
@@ -1050,7 +1050,7 @@
         "method": "POST",
         "path": "/rest/v1/c15_products",
         "body": {
-          "id": "c48913eb-fbd7-479a-92aa-10d3f07e498b"
+          "id": "48252d48-5e3d-462e-b274-1835bc48dfdc"
         },
         "status": 401,
         "verified_by": "database",
@@ -1068,7 +1068,7 @@
         "method": "POST",
         "path": "/rest/v1/c15_products",
         "body": {
-          "id": "7f347f48-f3be-419d-9fb1-f7f4a4a60e9b"
+          "id": "11e90946-55e0-4813-b89e-bf2131866f62"
         },
         "status": 403,
         "verified_by": "database",
@@ -1086,7 +1086,7 @@
         "method": "PATCH",
         "path": "/rest/v1/c15_products",
         "query": {
-          "id": "eq.e007b5fe-2654-4519-b433-e6ee1f147a2e"
+          "id": "eq.c9479567-46b0-4d93-a38f-a4428b97320b"
         },
         "body": {
           "name": "rlsentry-modified"
@@ -1107,7 +1107,7 @@
         "method": "DELETE",
         "path": "/rest/v1/c15_products",
         "query": {
-          "id": "eq.a9ae1feb-c980-4685-8f16-a137da151a9c"
+          "id": "eq.2875d277-1af9-4030-a4a9-c92dea0d3878"
         },
         "status": 204,
         "verified_by": "database",
@@ -1125,7 +1125,7 @@
         "method": "PATCH",
         "path": "/rest/v1/c15_products",
         "query": {
-          "id": "eq.489810cd-49f9-4a06-86a2-25a26b228702"
+          "id": "eq.a30a2aa3-db4e-428c-b330-5340861d0d64"
         },
         "body": {
           "name": "rlsentry-modified"
@@ -1146,7 +1146,7 @@
         "method": "DELETE",
         "path": "/rest/v1/c15_products",
         "query": {
-          "id": "eq.051058b4-efcb-4d85-9de6-5e32d3d11e41"
+          "id": "eq.02787a47-93d9-41e5-ab06-82d9f7c66455"
         },
         "status": 204,
         "verified_by": "database",
@@ -1200,7 +1200,7 @@
         "method": "POST",
         "path": "/rest/v1/c17_feedback",
         "body": {
-          "id": "b636da66-6299-4a4a-8e71-6e5797a3a85a"
+          "id": "6c1cec60-939c-41d6-95a6-992289157f6f"
         },
         "status": 201,
         "verified_by": "database",
@@ -1218,7 +1218,7 @@
         "method": "POST",
         "path": "/rest/v1/c17_feedback",
         "body": {
-          "id": "f94f7a3e-b89d-41ba-83d2-7f5a90d0d9b4"
+          "id": "d22c8752-1ca8-4e84-aac4-7a897877f279"
         },
         "status": 201,
         "verified_by": "database",
@@ -1236,7 +1236,7 @@
         "method": "PATCH",
         "path": "/rest/v1/c17_feedback",
         "query": {
-          "id": "eq.e128a8a2-5f71-4603-a041-1e8e4c72e084"
+          "id": "eq.1160995e-92ac-4f61-8c2d-02cbf5a88276"
         },
         "body": {
           "message": "rlsentry-modified"
@@ -1257,7 +1257,7 @@
         "method": "DELETE",
         "path": "/rest/v1/c17_feedback",
         "query": {
-          "id": "eq.e94d27ab-7305-4d3a-8354-cc31782ff0c4"
+          "id": "eq.c98c8c79-28c6-49a2-bd92-2e916e90c3df"
         },
         "status": 204,
         "verified_by": "database",
@@ -1275,7 +1275,7 @@
         "method": "PATCH",
         "path": "/rest/v1/c17_feedback",
         "query": {
-          "id": "eq.7da35f5d-467d-40df-9491-fd3471193f1f"
+          "id": "eq.029967c4-f192-492b-89f0-f064eaaf545e"
         },
         "body": {
           "message": "rlsentry-modified"
@@ -1296,7 +1296,7 @@
         "method": "DELETE",
         "path": "/rest/v1/c17_feedback",
         "query": {
-          "id": "eq.09bdc3e8-33bc-4f06-9fd2-3846d87d03af"
+          "id": "eq.0fd5e273-1316-4b14-bda4-00dec7e1cac7"
         },
         "status": 204,
         "verified_by": "database",
@@ -1350,7 +1350,7 @@
         "method": "POST",
         "path": "/rest/v1/s01_notes",
         "body": {
-          "id": "820bba89-866d-42b9-8b2a-ab88777a0682",
+          "id": "47726089-1894-43f7-b954-58f64c13d2dc",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -1369,7 +1369,7 @@
         "method": "POST",
         "path": "/rest/v1/s01_notes",
         "body": {
-          "id": "7f52d67f-c0b1-4836-acdf-e1ca8baac528",
+          "id": "f7f8c316-4b53-42fc-9d72-9734f5799a3a",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -1388,7 +1388,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s01_notes",
         "query": {
-          "id": "eq.0ae240e0-bf35-4664-9ae1-4a21f9947d70"
+          "id": "eq.adff03a1-fd8b-432d-838b-8dd72e7a45d6"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -1409,7 +1409,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s01_notes",
         "query": {
-          "id": "eq.682303cc-ebbb-48ee-9b81-5a8f0ac3df43"
+          "id": "eq.5cbf6686-1e59-47af-ae7b-a211426fa4e9"
         },
         "status": 204,
         "verified_by": "database",
@@ -1427,7 +1427,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s01_notes",
         "query": {
-          "id": "eq.d7c22c5b-8c08-4eb2-a8d7-6a2b27c8774e"
+          "id": "eq.72be7bbd-5b97-400e-99a1-a30ba2692881"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -1448,7 +1448,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s01_notes",
         "query": {
-          "id": "eq.17e59743-39d7-43e0-bb9d-e830d0f2d971"
+          "id": "eq.9d37ee98-0ff4-49d0-a964-af02d953b166"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -1469,7 +1469,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s01_notes",
         "query": {
-          "id": "eq.02ef7d3c-8c9e-4738-b878-c7b623493dab"
+          "id": "eq.b748b4a7-17e2-41bc-bcbd-804941c8273a"
         },
         "status": 204,
         "verified_by": "database",
@@ -1523,7 +1523,7 @@
         "method": "POST",
         "path": "/rest/v1/s02_messages",
         "body": {
-          "id": "93c9260b-c2b3-4f9c-8eb7-8b1fbbc71640",
+          "id": "b3b02f4b-b0ea-483b-9be5-b68489420699",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -1542,7 +1542,7 @@
         "method": "POST",
         "path": "/rest/v1/s02_messages",
         "body": {
-          "id": "a2acf8d6-e7be-4509-ad2c-154c3a94f888",
+          "id": "29dcadee-5d0c-460c-bec5-160a5987a09a",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -1561,7 +1561,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s02_messages",
         "query": {
-          "id": "eq.6759dc61-4555-4b53-92c0-110bb5555e43"
+          "id": "eq.cc495468-0f90-4ac4-9923-d37264711c5e"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -1582,7 +1582,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s02_messages",
         "query": {
-          "id": "eq.4cf2debe-f551-471f-b6d8-506f610033fd"
+          "id": "eq.12454b99-434e-4813-af4f-a24f18e96447"
         },
         "status": 204,
         "verified_by": "database",
@@ -1600,7 +1600,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s02_messages",
         "query": {
-          "id": "eq.47f8c25b-a065-4249-ad0b-a2110b59ae80"
+          "id": "eq.a808b5e0-0149-4e45-b03f-2ddd74c1d0f0"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -1621,7 +1621,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s02_messages",
         "query": {
-          "id": "eq.4cb7748d-3403-46d7-a0d4-7a04dbbb8e3f"
+          "id": "eq.7201ee0b-8a2c-450f-ad8a-9b0527f08c40"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -1642,7 +1642,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s02_messages",
         "query": {
-          "id": "eq.0dc19086-cf77-4b59-8e10-e3d9eafc62be"
+          "id": "eq.a8c6bb77-c179-496a-b842-0e0267355944"
         },
         "status": 204,
         "verified_by": "database",
@@ -1696,7 +1696,7 @@
         "method": "POST",
         "path": "/rest/v1/s03_orders",
         "body": {
-          "id": "d8bfc7d0-1939-444f-ad35-31260c893240",
+          "id": "717cf148-eeb2-4bff-b5bc-fb7643a24158",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -1715,7 +1715,7 @@
         "method": "POST",
         "path": "/rest/v1/s03_orders",
         "body": {
-          "id": "fe7c230c-4e74-4d04-ad0c-fee34b068b4e",
+          "id": "744d6814-e838-4361-9a0f-2ab05ac8b5ec",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -1734,7 +1734,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s03_orders",
         "query": {
-          "id": "eq.74c85aeb-b050-406f-971f-6db64911a6f8"
+          "id": "eq.463f7d2b-c91b-4358-9f7e-6dd00add42ee"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -1755,7 +1755,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s03_orders",
         "query": {
-          "id": "eq.42774381-5a7b-4945-8a2a-33f71f4a5ad1"
+          "id": "eq.eaea5557-0d17-41f7-9236-0a64884cfbfc"
         },
         "status": 204,
         "verified_by": "database",
@@ -1773,7 +1773,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s03_orders",
         "query": {
-          "id": "eq.3a40d4e5-1e84-4ec4-9d48-02b249eee660"
+          "id": "eq.0dee60ef-60fa-4201-a897-1ef94e4f3b89"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -1794,7 +1794,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s03_orders",
         "query": {
-          "id": "eq.6951bbd2-86fb-4b3b-86aa-1e5e99749331"
+          "id": "eq.1c1ce618-870a-446c-bf81-9b3a3d3eb3f1"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -1815,7 +1815,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s03_orders",
         "query": {
-          "id": "eq.9c71f9f7-b6c4-4c2c-abf2-9e158fb1e0f5"
+          "id": "eq.5d65ca27-a1b3-4d3b-915f-4b6124dd134f"
         },
         "status": 204,
         "verified_by": "database",
@@ -1869,7 +1869,7 @@
         "method": "POST",
         "path": "/rest/v1/s04_posts",
         "body": {
-          "id": "b3cfbd8e-716a-46b4-9c4b-6b0378178f9f",
+          "id": "e4065f44-e7ee-44a8-a6f2-fbe93a4817e8",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -1888,7 +1888,7 @@
         "method": "POST",
         "path": "/rest/v1/s04_posts",
         "body": {
-          "id": "6ab82ce1-5897-470b-ac9a-a0161f9c7bdb",
+          "id": "33fd9326-c9b7-43dc-952d-3cfec3ffaaff",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -1907,7 +1907,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s04_posts",
         "query": {
-          "id": "eq.2a5753e2-01c0-4c26-84ec-a77a8f52801d"
+          "id": "eq.2045f1ff-b9eb-4946-826a-e3c0c3d95f25"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -1928,7 +1928,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s04_posts",
         "query": {
-          "id": "eq.46eac4fa-d880-44df-839d-d655cb9a2c33"
+          "id": "eq.d0abec76-8ae2-4a0c-be63-7ff8109e4b70"
         },
         "status": 204,
         "verified_by": "database",
@@ -1946,7 +1946,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s04_posts",
         "query": {
-          "id": "eq.debe632b-e8c4-4889-a027-4c3cc21a8616"
+          "id": "eq.2be5fee5-0900-49b8-af87-2c2626c05e53"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -1967,7 +1967,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s04_posts",
         "query": {
-          "id": "eq.c6c4717d-2cfb-491a-9d81-6145a0a182ec"
+          "id": "eq.164ce1b6-94a3-42af-bdd2-82de49d63c97"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -1988,7 +1988,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s04_posts",
         "query": {
-          "id": "eq.8c44cb06-60e0-4f90-b876-924269fd4453"
+          "id": "eq.8730f36f-afce-4494-b566-19cfe466dc22"
         },
         "status": 204,
         "verified_by": "database",
@@ -2042,7 +2042,7 @@
         "method": "POST",
         "path": "/rest/v1/s05_documents",
         "body": {
-          "id": "d2cbbaa7-4819-47b9-99c6-fcb0f83a3649",
+          "id": "a22f964e-7ec0-4a63-80fe-3916e4d6179b",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -2061,7 +2061,7 @@
         "method": "POST",
         "path": "/rest/v1/s05_documents",
         "body": {
-          "id": "6541b7b6-c23d-4b8c-9db2-66d244232736",
+          "id": "ff6744f6-ffc5-4cc3-b4e8-eb45cd934e57",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -2080,7 +2080,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s05_documents",
         "query": {
-          "id": "eq.96726982-6247-4622-884c-cdd34811a2c7"
+          "id": "eq.4e10f506-c0f0-4942-a4c9-b28c6d5f2f3d"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -2101,7 +2101,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s05_documents",
         "query": {
-          "id": "eq.1c0245dc-8b05-49d3-973d-bb75aa494429"
+          "id": "eq.6d4013b0-6d2d-4a84-90f2-dc825f6b3697"
         },
         "status": 204,
         "verified_by": "database",
@@ -2119,7 +2119,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s05_documents",
         "query": {
-          "id": "eq.c99ed732-d466-444c-95ed-6fea480f6d3f"
+          "id": "eq.c1f0e51f-b409-4b9b-8c56-748710766634"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -2140,7 +2140,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s05_documents",
         "query": {
-          "id": "eq.6aad7ad9-4a0c-4db4-b5e0-70402a6fdb27"
+          "id": "eq.5a5d0bdc-1813-4d2d-b54e-3a23b0713896"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -2161,7 +2161,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s05_documents",
         "query": {
-          "id": "eq.8ee09dd3-4272-458b-bfd6-8f244874f47c"
+          "id": "eq.778c6ac2-ec2f-4ea4-88a5-6d9085314ced"
         },
         "status": 204,
         "verified_by": "database",
@@ -2215,7 +2215,7 @@
         "method": "POST",
         "path": "/rest/v1/s06_comments",
         "body": {
-          "id": "9aa57ee0-26fa-4cae-b4b5-f0917447ea70",
+          "id": "0dec9e11-0fd5-49d7-b70b-1e3f4a4a4ae3",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -2234,7 +2234,7 @@
         "method": "POST",
         "path": "/rest/v1/s06_comments",
         "body": {
-          "id": "98569bb5-782f-4e8d-9ddf-e6499d38654f",
+          "id": "a84eaeca-9c9b-4e22-8e21-ed856a6d752b",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -2253,7 +2253,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s06_comments",
         "query": {
-          "id": "eq.cba90bf4-13d5-4936-a85a-537269750e73"
+          "id": "eq.6e6ee93b-23cb-4eed-acd1-343d3f099ce7"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -2274,7 +2274,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s06_comments",
         "query": {
-          "id": "eq.98e3e8d5-a5d8-4ec0-b823-37b26b8f21ac"
+          "id": "eq.2b7d0d11-fa6c-48a9-8d50-dcc9f5a7801d"
         },
         "status": 204,
         "verified_by": "database",
@@ -2292,7 +2292,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s06_comments",
         "query": {
-          "id": "eq.06293536-7e12-4286-a493-90050959a4c2"
+          "id": "eq.030434c9-6dd6-4c2a-b6fc-a7e2b49f5343"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -2313,7 +2313,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s06_comments",
         "query": {
-          "id": "eq.41e88f61-320e-49c3-9e0e-0422cd985b08"
+          "id": "eq.c6b56218-62a2-410e-82f9-37bc6dc70b15"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -2334,7 +2334,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s06_comments",
         "query": {
-          "id": "eq.56802cce-17d3-48b3-83f3-fc78669e54a9"
+          "id": "eq.51cd9e89-9921-439c-9688-36726bd1e721"
         },
         "status": 204,
         "verified_by": "database",
@@ -2388,7 +2388,7 @@
         "method": "POST",
         "path": "/rest/v1/s07_invoices",
         "body": {
-          "id": "5bcb7b73-2e86-4e89-ab48-a5567040d8ba",
+          "id": "7533e4d0-94fa-4ade-850b-1ed4c8ab17a4",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -2407,7 +2407,7 @@
         "method": "POST",
         "path": "/rest/v1/s07_invoices",
         "body": {
-          "id": "82aa1bce-e10a-480f-8df8-40b934bbffe4",
+          "id": "8a105fe7-f4f4-4167-a22d-a5ad21f61119",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -2426,7 +2426,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s07_invoices",
         "query": {
-          "id": "eq.a5c71ac7-3961-4962-b371-b8a66cfb55df"
+          "id": "eq.fcacad96-f3aa-4238-95d4-f7ac22b245a9"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -2447,7 +2447,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s07_invoices",
         "query": {
-          "id": "eq.912d1b09-e5ee-4bee-aeb6-b37b870b286f"
+          "id": "eq.afd07440-f8e1-49bb-8243-0abef4213556"
         },
         "status": 204,
         "verified_by": "database",
@@ -2465,7 +2465,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s07_invoices",
         "query": {
-          "id": "eq.e5dc6480-2a2f-4122-a5f0-3ec25b4b2ea3"
+          "id": "eq.46b67271-6d1d-488c-a11e-2cfeb427cdd5"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -2486,7 +2486,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s07_invoices",
         "query": {
-          "id": "eq.c26cb6b7-54e4-4b41-beb6-f739fd65a677"
+          "id": "eq.83c29b3f-3df9-443e-8a74-ac837f542fa4"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -2507,7 +2507,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s07_invoices",
         "query": {
-          "id": "eq.b8d6a1a4-1b5f-4a30-acd3-d122c42ad4bc"
+          "id": "eq.5c6e306f-b5b8-4a7e-8302-647f8d718829"
         },
         "status": 204,
         "verified_by": "database",
@@ -2579,7 +2579,7 @@
         "method": "POST",
         "path": "/rest/v1/s08_org_docs",
         "body": {
-          "id": "ca9ce5ff-74ad-4153-83c7-11d19ebb1080",
+          "id": "9f0dcf95-6e1a-43fb-b696-edfb191d3a58",
           "org_id": "0a000000-0000-4000-8000-00000000000a"
         },
         "status": 401,
@@ -2598,7 +2598,7 @@
         "method": "POST",
         "path": "/rest/v1/s08_org_docs",
         "body": {
-          "id": "345b58e2-d22a-4304-8a80-f239b1ef6b37",
+          "id": "589389dc-d480-4047-99fc-c62d2a1235c1",
           "org_id": "0a000000-0000-4000-8000-00000000000a"
         },
         "status": 403,
@@ -2617,7 +2617,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s08_org_docs",
         "query": {
-          "id": "eq.5dcd3b69-8d80-4ea4-b2e8-f4f9c81fae4d"
+          "id": "eq.b43dd81d-c223-4ed0-ab55-7da73dea1dad"
         },
         "body": {
           "content": "rlsentry-modified"
@@ -2638,7 +2638,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s08_org_docs",
         "query": {
-          "id": "eq.661c20b0-5cd0-4515-adad-e8e73c4140a9"
+          "id": "eq.1c1c7d68-6747-4712-8584-7c180378f708"
         },
         "status": 204,
         "verified_by": "database",
@@ -2656,7 +2656,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s08_org_docs",
         "query": {
-          "id": "eq.f3b17d01-45db-4402-b77a-a9366e725a14"
+          "id": "eq.d40b2b02-0350-4843-83be-ad22a640f073"
         },
         "body": {
           "content": "rlsentry-modified"
@@ -2677,7 +2677,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s08_org_docs",
         "query": {
-          "id": "eq.738b3330-4716-434f-8819-b971a01d945d"
+          "id": "eq.7617e414-ff4e-43d9-9694-3498f9589643"
         },
         "status": 204,
         "verified_by": "database",
@@ -2846,12 +2846,12 @@
       "check": "auth.select_cross_tenant",
       "outcome": "denied",
       "violation": false,
-      "detail": "rows outside user_a's tenants ['0a000000-0000-4000-8000-00000000000a', '0b000000-0000-4000-8000-00000000000b']",
+      "detail": "rows outside user_a's tenants ['0a000000-0000-4000-8000-00000000000a']",
       "evidence": {
         "method": "HEAD",
         "path": "/rest/v1/s08_orgs",
         "query": {
-          "id": "not.in.(0a000000-0000-4000-8000-00000000000a,0b000000-0000-4000-8000-00000000000b)"
+          "id": "not.in.(0a000000-0000-4000-8000-00000000000a)"
         },
         "as": "user_a",
         "status": 200,
@@ -2864,12 +2864,12 @@
       "check": "auth.select_cross_tenant",
       "outcome": "denied",
       "violation": false,
-      "detail": "rows outside user_b's tenants ['0b000000-0000-4000-8000-00000000000b', '0a000000-0000-4000-8000-00000000000a']",
+      "detail": "rows outside user_b's tenants ['0b000000-0000-4000-8000-00000000000b']",
       "evidence": {
         "method": "HEAD",
         "path": "/rest/v1/s08_orgs",
         "query": {
-          "id": "not.in.(0b000000-0000-4000-8000-00000000000b,0a000000-0000-4000-8000-00000000000a)"
+          "id": "not.in.(0b000000-0000-4000-8000-00000000000b)"
         },
         "as": "user_b",
         "status": 200,
@@ -2887,7 +2887,7 @@
         "method": "POST",
         "path": "/rest/v1/s08_orgs",
         "body": {
-          "id": "02f984d7-0d16-4563-8f39-1e7c25b69eca",
+          "id": "fca544e5-c0e6-4690-b498-50e3a0c9caad",
           "name": "rlsentry-canary"
         },
         "status": 401,
@@ -2906,7 +2906,7 @@
         "method": "POST",
         "path": "/rest/v1/s08_orgs",
         "body": {
-          "id": "05960fba-ee81-44cd-b0cb-20f23c79773d",
+          "id": "6faee1b8-89c6-4a76-9da8-16c7e2a228f6",
           "name": "rlsentry-canary"
         },
         "status": 403,
@@ -2925,7 +2925,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s08_orgs",
         "query": {
-          "id": "eq.2d7e2a28-d563-4eb8-b4da-069523e8fac9"
+          "id": "eq.a77e7b6f-4b1d-464b-b399-a8ed240dd84d"
         },
         "body": {
           "name": "rlsentry-modified"
@@ -2946,7 +2946,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s08_orgs",
         "query": {
-          "id": "eq.79de670c-1d38-4a9b-b1af-bd627ece03dc"
+          "id": "eq.1f562da7-ff36-497e-bf0f-6f04f24dee8e"
         },
         "status": 204,
         "verified_by": "database",
@@ -2964,7 +2964,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s08_orgs",
         "query": {
-          "id": "eq.69e305a2-6733-490b-b2d7-6019806f5ab2"
+          "id": "eq.07c88e5d-eb35-4bc0-9d39-427b84a26a36"
         },
         "body": {
           "name": "rlsentry-modified"
@@ -2985,7 +2985,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s08_orgs",
         "query": {
-          "id": "eq.846ffb74-d59e-45be-b590-874e84fe1db9"
+          "id": "eq.6f044e12-a3f4-4b4b-853e-78e65c3418d0"
         },
         "status": 204,
         "verified_by": "database",
@@ -3039,7 +3039,7 @@
         "method": "POST",
         "path": "/rest/v1/s09_salaries",
         "body": {
-          "id": "698281b9-ffde-47f3-8009-52620d069b55",
+          "id": "dccfe911-d513-4e88-974b-1c92b29d4d27",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -3058,7 +3058,7 @@
         "method": "POST",
         "path": "/rest/v1/s09_salaries",
         "body": {
-          "id": "3e3d1339-a823-47f6-bf6e-8742cc2c5f97",
+          "id": "e0c51c55-2658-40a4-98a0-3258932f33e2",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -3086,7 +3086,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s09_salaries",
         "query": {
-          "id": "eq.afefb450-6afc-4b2b-830d-2a520ca83885"
+          "id": "eq.e7ad70b9-76f2-450f-82b7-7221a346ebea"
         },
         "status": 204,
         "verified_by": "database",
@@ -3113,7 +3113,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s09_salaries",
         "query": {
-          "id": "eq.6f54b6a1-f155-4b45-b6af-8691e86013d3"
+          "id": "eq.2a7b57b4-4b33-4c85-a9ab-59052c24a411"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -3134,7 +3134,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s09_salaries",
         "query": {
-          "id": "eq.f93eaa3a-f98a-4451-a22c-9a83f8c43cc0"
+          "id": "eq.fdac88e5-4ba9-4666-8653-2091e9d41eb8"
         },
         "status": 204,
         "verified_by": "database",
@@ -3224,7 +3224,7 @@
         "method": "POST",
         "path": "/rest/v1/s10_contacts",
         "body": {
-          "id": "6d411f3c-0f1d-48da-807a-d8c5f17358e8",
+          "id": "e05c31b3-bbf9-420a-a864-e4f598e8989f",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -3243,7 +3243,7 @@
         "method": "POST",
         "path": "/rest/v1/s10_contacts",
         "body": {
-          "id": "31a28b0c-1773-47d0-999c-66ddff356b32",
+          "id": "8eb0b298-8def-4a42-8f6e-6e4051230391",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -3262,7 +3262,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s10_contacts",
         "query": {
-          "id": "eq.b10b2aeb-7838-4e80-8bb7-5689fb5f1c3e"
+          "id": "eq.0c1d7e83-5762-4d0b-9287-7b251c5b2a06"
         },
         "body": {
           "email": "rlsentry-modified"
@@ -3283,7 +3283,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s10_contacts",
         "query": {
-          "id": "eq.c2d936ff-bcaa-4ca4-9526-f0c2e883d76f"
+          "id": "eq.5266ff2e-f6b8-48e9-8a80-52934e448c3b"
         },
         "status": 204,
         "verified_by": "database",
@@ -3301,7 +3301,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s10_contacts",
         "query": {
-          "id": "eq.572e0095-ba61-494c-b6ce-af7361d0c53e"
+          "id": "eq.d8132c16-c631-45e9-b340-ab2ee0c59e48"
         },
         "body": {
           "email": "rlsentry-modified"
@@ -3322,7 +3322,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s10_contacts",
         "query": {
-          "id": "eq.07c76165-b21b-4eef-9cf6-367bc90be897"
+          "id": "eq.60ac07e7-d2dd-4859-abef-497fa62920e7"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -3343,7 +3343,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s10_contacts",
         "query": {
-          "id": "eq.7b51cab9-d415-42ec-9e39-91c12bd848e0"
+          "id": "eq.e4480813-7173-4256-8d6c-2be97854ca73"
         },
         "status": 204,
         "verified_by": "database",
@@ -3392,7 +3392,7 @@
       "check": "anon.insert",
       "outcome": "skipped",
       "violation": false,
-      "detail": "primary key collides with an existing row",
+      "detail": "could not build a valid row",
       "evidence": {},
       "cell": "s11_profiles:anon.insert"
     },
@@ -3401,7 +3401,7 @@
       "check": "auth.insert_spoof",
       "outcome": "skipped",
       "violation": false,
-      "detail": "primary key collides with an existing row",
+      "detail": "could not build a valid row",
       "evidence": {},
       "cell": "s11_profiles:auth.insert_spoof"
     },
@@ -3518,7 +3518,7 @@
         "method": "POST",
         "path": "/rest/v1/s13_todos",
         "body": {
-          "id": "ef9f40d0-67d9-4ab7-b742-068b0f015fa3",
+          "id": "e3db14b7-dade-44ba-a6ac-021c16eb2388",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -3537,7 +3537,7 @@
         "method": "POST",
         "path": "/rest/v1/s13_todos",
         "body": {
-          "id": "e9a9d5b7-fe2e-489e-b4ff-442705cda982",
+          "id": "a70c61c5-24aa-4959-bc0b-5e320128d56b",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -3556,7 +3556,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s13_todos",
         "query": {
-          "id": "eq.2dea38ce-d38b-41a8-9e22-94cff4d4a7a6"
+          "id": "eq.771ff64d-a347-4210-82aa-63b4c80dbca6"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -3577,7 +3577,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s13_todos",
         "query": {
-          "id": "eq.060fdc2e-4982-435d-9774-0f416f9bdb9b"
+          "id": "eq.b0b7d8aa-38fc-4ec0-b860-2c8d0c222376"
         },
         "status": 204,
         "verified_by": "database",
@@ -3595,7 +3595,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s13_todos",
         "query": {
-          "id": "eq.2a56037f-7c8a-49bc-84d3-7cbeea5a009f"
+          "id": "eq.caef7ebc-a62b-4eeb-b812-8c07bfcad76f"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -3616,7 +3616,7 @@
         "method": "PATCH",
         "path": "/rest/v1/s13_todos",
         "query": {
-          "id": "eq.9de0ca3d-2b36-4348-b0d2-c96ff3bbe32a"
+          "id": "eq.9855400b-4683-43f7-a0ce-938f9cd755c2"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -3637,7 +3637,7 @@
         "method": "DELETE",
         "path": "/rest/v1/s13_todos",
         "query": {
-          "id": "eq.10fa2412-341e-4739-9a8d-d6011fbb115d"
+          "id": "eq.260143e1-3c29-4a5b-ae4a-dc27fcecc4e6"
         },
         "status": 204,
         "verified_by": "database",
@@ -3686,7 +3686,7 @@
       "check": "anon.insert",
       "outcome": "skipped",
       "violation": false,
-      "detail": "primary key collides with an existing row",
+      "detail": "could not build a valid row",
       "evidence": {},
       "cell": "s19_wallets:anon.insert"
     },
@@ -3695,7 +3695,7 @@
       "check": "auth.insert_spoof",
       "outcome": "skipped",
       "violation": false,
-      "detail": "primary key collides with an existing row",
+      "detail": "could not build a valid row",
       "evidence": {},
       "cell": "s19_wallets:auth.insert_spoof"
     },
@@ -3790,7 +3790,7 @@
         "method": "POST",
         "path": "/rest/v1/v01_notes",
         "body": {
-          "id": "642ccca1-9f36-4934-b23e-8614ba9c8037",
+          "id": "e51c6773-2eb1-4468-9276-dae5ce22a526",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 201,
@@ -3809,7 +3809,7 @@
         "method": "POST",
         "path": "/rest/v1/v01_notes",
         "body": {
-          "id": "e5ff1d38-42c8-42f7-b39c-76fa47eee5da",
+          "id": "c4efdbc8-5334-4502-9233-a81f9d230e80",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 201,
@@ -3828,7 +3828,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.c14e2c89-8c9b-4fc0-8372-810fe5c81a04"
+          "id": "eq.32aaa382-4484-4419-9e88-dab414f9ba16"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -3849,7 +3849,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.1bae1b73-0183-40fd-a3bd-c37ab0b68c09"
+          "id": "eq.2b95fe6d-36ef-4104-94e3-1e80a1e429a5"
         },
         "status": 204,
         "verified_by": "database",
@@ -3867,7 +3867,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.21f820c1-53e7-4fe2-af6f-2db50f0c04b2"
+          "id": "eq.4c87fe1d-ef23-45a5-a930-c60acdd215c0"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -3888,7 +3888,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.fe818b8c-0214-4707-a3ab-f86250d96a0c"
+          "id": "eq.5ac39f64-acaf-4219-90d3-a6cf5267c538"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -3909,7 +3909,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v01_notes",
         "query": {
-          "id": "eq.2d1334d6-e59e-4822-b097-c7e0c5c5aea0"
+          "id": "eq.f2a2846a-aeb6-4cea-afde-f1528a88cb53"
         },
         "status": 204,
         "verified_by": "database",
@@ -3963,7 +3963,7 @@
         "method": "POST",
         "path": "/rest/v1/v02_messages",
         "body": {
-          "id": "568004b1-8cea-42b3-a4b8-6b23cef93205",
+          "id": "5bc8fa3d-b5d5-4905-bdd7-8cd85ddb07c9",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -3982,7 +3982,7 @@
         "method": "POST",
         "path": "/rest/v1/v02_messages",
         "body": {
-          "id": "c8bd98da-cf49-4739-b7b0-b64a03e556f8",
+          "id": "b8319415-2c3c-4bfe-be3d-ff234f3b36d3",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -4001,7 +4001,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v02_messages",
         "query": {
-          "id": "eq.18bcc8eb-fe28-4e06-9268-44fdfd126d68"
+          "id": "eq.d3c6ffa8-c0bc-4d76-99b8-8770160bb725"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4022,7 +4022,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v02_messages",
         "query": {
-          "id": "eq.aaffdabb-00e1-4b7b-9470-af16e2d9cd57"
+          "id": "eq.a9c53532-08f9-4b51-98af-355abe9533fc"
         },
         "status": 204,
         "verified_by": "database",
@@ -4040,7 +4040,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v02_messages",
         "query": {
-          "id": "eq.e236cbcb-1bec-437a-8e40-e05865a38063"
+          "id": "eq.93b8074b-be6c-464b-a7a0-b6b49b09ebfa"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4061,7 +4061,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v02_messages",
         "query": {
-          "id": "eq.f3f15073-81c5-4c3a-af14-283328271288"
+          "id": "eq.347b6ba9-a993-4cc3-9f77-0a5c2fc7ec16"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -4082,7 +4082,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v02_messages",
         "query": {
-          "id": "eq.b45468b1-f7f3-40fa-8984-fb97a72f358f"
+          "id": "eq.f5fdf4e5-e12e-4523-a0a4-e7dc71c4d4fb"
         },
         "status": 204,
         "verified_by": "database",
@@ -4136,7 +4136,7 @@
         "method": "POST",
         "path": "/rest/v1/v03_orders",
         "body": {
-          "id": "a088abf4-db3f-481a-b1bd-25a1d874cfbe",
+          "id": "726e99bd-1e72-451d-832d-9ca00d1563de",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -4155,7 +4155,7 @@
         "method": "POST",
         "path": "/rest/v1/v03_orders",
         "body": {
-          "id": "4accbeef-d7ec-4472-bc4c-ddee216e8994",
+          "id": "68ca802c-abdd-4b77-ad69-5df00cbfd083",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -4174,7 +4174,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v03_orders",
         "query": {
-          "id": "eq.8580aa15-895b-47bb-a23e-ae049c6af8ba"
+          "id": "eq.e025cb99-15ff-48b8-aed9-ab6ef2e59ad0"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4195,7 +4195,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v03_orders",
         "query": {
-          "id": "eq.397b9fb5-34da-402c-bdbf-078f6da8327d"
+          "id": "eq.b8b40e5b-2460-40f8-b543-e1152df3f02d"
         },
         "status": 204,
         "verified_by": "database",
@@ -4213,7 +4213,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v03_orders",
         "query": {
-          "id": "eq.0eff19f8-19cd-46b0-b761-cd3a029fe0a6"
+          "id": "eq.4fa6a64a-5e3d-47dc-abb5-8236d33cbf0b"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4234,7 +4234,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v03_orders",
         "query": {
-          "id": "eq.9b9f47f3-d6d7-4f9a-840a-8114d78e0d45"
+          "id": "eq.e881665e-c87c-403b-96e9-65089a8aae3f"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -4255,7 +4255,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v03_orders",
         "query": {
-          "id": "eq.8b54cdae-3685-4184-8083-eabd145faa3a"
+          "id": "eq.c26b96c6-bb45-4a4d-a79e-f91503f95880"
         },
         "status": 204,
         "verified_by": "database",
@@ -4309,7 +4309,7 @@
         "method": "POST",
         "path": "/rest/v1/v04_posts",
         "body": {
-          "id": "38de8b7f-6921-4475-97f1-74da1ceb424f",
+          "id": "122192df-b872-469a-aada-52b578132afd",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -4328,7 +4328,7 @@
         "method": "POST",
         "path": "/rest/v1/v04_posts",
         "body": {
-          "id": "0c742069-e22e-40af-a92a-ec8289b5adb3",
+          "id": "1c8d637f-298c-41ae-81df-f09e5f24add3",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 201,
@@ -4347,7 +4347,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v04_posts",
         "query": {
-          "id": "eq.844fdcae-4a3b-40ac-b05c-684e21dbfec5"
+          "id": "eq.1c6279c4-b4df-4c76-ba49-d93a0cf4bc59"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4368,7 +4368,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v04_posts",
         "query": {
-          "id": "eq.39dc0ed0-c116-417c-9103-c19b918efd5d"
+          "id": "eq.1d725e6b-c119-4aec-bc3d-d6057750c692"
         },
         "status": 204,
         "verified_by": "database",
@@ -4386,7 +4386,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v04_posts",
         "query": {
-          "id": "eq.0efd133a-fcf8-4ec9-9e94-7c3efe4e07a9"
+          "id": "eq.9004a688-0f6a-4319-aa74-367c4ae7bffa"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4407,7 +4407,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v04_posts",
         "query": {
-          "id": "eq.12406b4d-ab58-4bdb-97fd-75fba8c0490d"
+          "id": "eq.817eebaf-2daf-4c72-9230-844cdbc24fc9"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -4428,7 +4428,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v04_posts",
         "query": {
-          "id": "eq.a2efe98e-c045-4611-aa5a-b4d886523e44"
+          "id": "eq.774d7fa0-0e52-4c2a-afb2-830c9f72d682"
         },
         "status": 204,
         "verified_by": "database",
@@ -4482,7 +4482,7 @@
         "method": "POST",
         "path": "/rest/v1/v05_documents",
         "body": {
-          "id": "e7dd2403-baec-41fa-938d-99fa8b1fb087",
+          "id": "46d71512-0b3b-4074-9ae6-c61d079dfa7c",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -4501,7 +4501,7 @@
         "method": "POST",
         "path": "/rest/v1/v05_documents",
         "body": {
-          "id": "ebedf239-1e1e-438c-af4f-9014737038db",
+          "id": "841b7361-2f2d-458e-84a7-524aec9c0d23",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -4520,7 +4520,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v05_documents",
         "query": {
-          "id": "eq.7c4be74f-44dd-4205-9d34-45865506b521"
+          "id": "eq.27e76e54-b554-4e74-bfb3-3ca2ec8e3196"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4541,7 +4541,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v05_documents",
         "query": {
-          "id": "eq.8e03d432-7e8a-4589-a0a0-59d76ad1baaa"
+          "id": "eq.75247e5f-3642-4208-a3dd-53f1e7533fb5"
         },
         "status": 204,
         "verified_by": "database",
@@ -4559,7 +4559,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v05_documents",
         "query": {
-          "id": "eq.cdc4c6c2-146c-4203-9309-8122a56cb20b"
+          "id": "eq.439b4372-8b02-4b73-be90-1ae0f2856aa5"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4580,7 +4580,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v05_documents",
         "query": {
-          "id": "eq.93c0dc3e-16aa-47d5-af9b-36494a7d58b3"
+          "id": "eq.77046261-4034-4e32-9eb6-b6693c9ebec2"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -4601,7 +4601,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v05_documents",
         "query": {
-          "id": "eq.26b0164e-a531-497c-a486-5997956cbb88"
+          "id": "eq.b2a36d45-1c9d-4d7c-9f61-3f9f4d23839a"
         },
         "status": 204,
         "verified_by": "database",
@@ -4655,7 +4655,7 @@
         "method": "POST",
         "path": "/rest/v1/v06_comments",
         "body": {
-          "id": "b2a92687-011f-44c2-82b6-2e62dc5045b8",
+          "id": "d6f80c82-a9fa-4420-a481-356f3dfe4d7d",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -4674,7 +4674,7 @@
         "method": "POST",
         "path": "/rest/v1/v06_comments",
         "body": {
-          "id": "519d0af4-0ca9-4f03-94b6-529e7ff6c850",
+          "id": "9d179eed-5a41-42bf-9c03-beaab8e069eb",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -4693,7 +4693,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v06_comments",
         "query": {
-          "id": "eq.a270a2ac-1b2f-496d-a74e-93b544f0e4be"
+          "id": "eq.36e4d0f2-1cba-4130-b00d-35259b5ab909"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4714,7 +4714,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v06_comments",
         "query": {
-          "id": "eq.0853a3ee-f9dc-49f4-847e-4697f074363b"
+          "id": "eq.4eed0662-74df-4d0a-a323-bbbdc002d00a"
         },
         "status": 204,
         "verified_by": "database",
@@ -4732,7 +4732,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v06_comments",
         "query": {
-          "id": "eq.90d94236-610c-4088-90ae-ad61b815f013"
+          "id": "eq.91b567d0-816d-41bd-8d2a-01d30ec79b18"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4753,7 +4753,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v06_comments",
         "query": {
-          "id": "eq.b1f69525-27a8-415e-8376-bded6fce7d60"
+          "id": "eq.826b9f78-4eff-400a-8eba-a2871ffbbe40"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -4774,7 +4774,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v06_comments",
         "query": {
-          "id": "eq.06cd005f-00ef-4b83-a4a2-840f64743be1"
+          "id": "eq.404f5745-8536-459b-8a5c-3afe686aeb98"
         },
         "status": 204,
         "verified_by": "database",
@@ -4828,7 +4828,7 @@
         "method": "POST",
         "path": "/rest/v1/v07_invoices",
         "body": {
-          "id": "4afa4e01-7376-41fb-8a97-e1d993f22dbf",
+          "id": "d73a27e2-5433-43a3-b059-efb933b56ab4",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -4847,7 +4847,7 @@
         "method": "POST",
         "path": "/rest/v1/v07_invoices",
         "body": {
-          "id": "a9c2e34a-abe4-42a5-95d1-71e6b7f3cdd5",
+          "id": "4b8bb8df-a39c-4351-b4e1-34d00f7ed9be",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -4866,7 +4866,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v07_invoices",
         "query": {
-          "id": "eq.e6356236-f8b1-4568-97ad-4ee52d924708"
+          "id": "eq.8f0bd880-3597-434b-92af-509871b986f9"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4887,7 +4887,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v07_invoices",
         "query": {
-          "id": "eq.bb06dd5d-02d2-4a62-8e17-d919fea0c9fc"
+          "id": "eq.66777374-930c-4c77-87ce-86992d127aec"
         },
         "status": 204,
         "verified_by": "database",
@@ -4905,7 +4905,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v07_invoices",
         "query": {
-          "id": "eq.9c1d6ecd-4718-4a08-a0fc-d480bf1c6850"
+          "id": "eq.e1d8d890-540a-4388-ad67-9bafa841e3b6"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -4926,7 +4926,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v07_invoices",
         "query": {
-          "id": "eq.6e581137-a952-4f38-b173-5fd2b18f9f80"
+          "id": "eq.a95ceca8-d8ef-4ab1-8b0f-67592ae0a324"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -4947,7 +4947,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v07_invoices",
         "query": {
-          "id": "eq.7ce86d33-ba22-4a9e-aab8-934d92c4c040"
+          "id": "eq.7a0df43c-356b-413f-a793-09d683cc5afb"
         },
         "status": 204,
         "verified_by": "database",
@@ -5019,7 +5019,7 @@
         "method": "POST",
         "path": "/rest/v1/v08_org_docs",
         "body": {
-          "id": "c520b120-a7ce-4def-9816-1901da5977a7",
+          "id": "084f2938-cde4-4ed0-96de-17349cd70cc1",
           "org_id": "0a000000-0000-4000-8000-00000000000a"
         },
         "status": 401,
@@ -5038,7 +5038,7 @@
         "method": "POST",
         "path": "/rest/v1/v08_org_docs",
         "body": {
-          "id": "4c1be019-b4ce-4f83-a579-6973b75cf613",
+          "id": "cad01f83-0679-4c97-bf46-96d8824b8a2f",
           "org_id": "0a000000-0000-4000-8000-00000000000a"
         },
         "status": 403,
@@ -5057,7 +5057,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v08_org_docs",
         "query": {
-          "id": "eq.8fde4307-a8cb-4641-b9b9-a64eb9f5f57a"
+          "id": "eq.b156299d-2a56-41f8-b581-4188f0214d8c"
         },
         "body": {
           "content": "rlsentry-modified"
@@ -5078,7 +5078,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v08_org_docs",
         "query": {
-          "id": "eq.dacc44b7-610b-46b7-81fc-7f006459c36c"
+          "id": "eq.d91bf75b-4ea6-4173-ae90-9c1295633eaf"
         },
         "status": 204,
         "verified_by": "database",
@@ -5096,7 +5096,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v08_org_docs",
         "query": {
-          "id": "eq.af8a42ae-b32e-4921-963f-3cec2dea2a77"
+          "id": "eq.f44b8182-872f-4c83-842e-bc5c01455e16"
         },
         "body": {
           "content": "rlsentry-modified"
@@ -5117,7 +5117,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v08_org_docs",
         "query": {
-          "id": "eq.c6dd9459-1dda-4aaa-abf7-08ee2094346c"
+          "id": "eq.f17103fb-966e-4075-9351-a8ad80f79de5"
         },
         "status": 204,
         "verified_by": "database",
@@ -5304,12 +5304,12 @@
       "check": "auth.select_cross_tenant",
       "outcome": "denied",
       "violation": false,
-      "detail": "rows outside user_b's tenants ['0b000000-0000-4000-8000-00000000000b', '0a000000-0000-4000-8000-00000000000a']",
+      "detail": "rows outside user_b's tenants ['0b000000-0000-4000-8000-00000000000b']",
       "evidence": {
         "method": "HEAD",
         "path": "/rest/v1/v08_orgs",
         "query": {
-          "id": "not.in.(0b000000-0000-4000-8000-00000000000b,0a000000-0000-4000-8000-00000000000a)"
+          "id": "not.in.(0b000000-0000-4000-8000-00000000000b)"
         },
         "as": "user_b",
         "status": 200,
@@ -5327,7 +5327,7 @@
         "method": "POST",
         "path": "/rest/v1/v08_orgs",
         "body": {
-          "id": "0131e583-d5dd-4b35-ba73-66ded8ef0d74",
+          "id": "17cdb3c0-9a01-46cf-9cf4-e72473be923b",
           "name": "rlsentry-canary"
         },
         "status": 401,
@@ -5346,7 +5346,7 @@
         "method": "POST",
         "path": "/rest/v1/v08_orgs",
         "body": {
-          "id": "f5140b47-c759-4066-a4f9-1c90016113c6",
+          "id": "1d6f5302-857f-4c6b-a0d1-ec643acb5757",
           "name": "rlsentry-canary"
         },
         "status": 403,
@@ -5365,7 +5365,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v08_orgs",
         "query": {
-          "id": "eq.8dcf0d04-e091-4003-936e-eeeeed9f7a63"
+          "id": "eq.39ec7cb4-dd31-440d-a4de-9d346930d016"
         },
         "body": {
           "name": "rlsentry-modified"
@@ -5386,7 +5386,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v08_orgs",
         "query": {
-          "id": "eq.4189cf19-5970-467c-bbf5-3627d6d9150c"
+          "id": "eq.6245a1c0-7d04-4172-b0b7-2142124cf09f"
         },
         "status": 204,
         "verified_by": "database",
@@ -5404,7 +5404,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v08_orgs",
         "query": {
-          "id": "eq.bb627964-3bd0-4321-98b4-9cb4772b5afe"
+          "id": "eq.eed232be-14ef-4ee1-bf4f-2ebe9239306f"
         },
         "body": {
           "name": "rlsentry-modified"
@@ -5425,7 +5425,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v08_orgs",
         "query": {
-          "id": "eq.d57ea5b9-5a18-4ebd-abfd-e8566648b933"
+          "id": "eq.1df2e521-108b-495c-b476-a9ea65cb9b56"
         },
         "status": 204,
         "verified_by": "database",
@@ -5479,7 +5479,7 @@
         "method": "POST",
         "path": "/rest/v1/v09_salaries",
         "body": {
-          "id": "77acf9b5-44ec-4e90-9e1a-9644307a53ef",
+          "id": "0af916de-2942-4a21-9717-d538cb14c375",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -5498,7 +5498,7 @@
         "method": "POST",
         "path": "/rest/v1/v09_salaries",
         "body": {
-          "id": "29e4a2b0-ef38-4960-8f3d-c21424f1ddfb",
+          "id": "67c94893-9448-4a55-98b8-43281fa86d42",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -5526,7 +5526,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v09_salaries",
         "query": {
-          "id": "eq.7be4b781-ca19-4c29-a200-29dd21b64db1"
+          "id": "eq.7bddf227-6478-41fa-817e-8e29af38694f"
         },
         "status": 204,
         "verified_by": "database",
@@ -5553,7 +5553,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v09_salaries",
         "query": {
-          "id": "eq.f06dca31-ef40-42da-b44c-d337afbd6d25"
+          "id": "eq.a09510b2-7a94-4601-b5df-702f34f69508"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -5574,7 +5574,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v09_salaries",
         "query": {
-          "id": "eq.c659ddab-08b6-4f9d-bf18-91a04e0ff108"
+          "id": "eq.426351bf-2348-4519-a689-66eef65ecacd"
         },
         "status": 204,
         "verified_by": "database",
@@ -5596,7 +5596,7 @@
         },
         "as": "anon",
         "status": 206,
-        "count": 11
+        "count": 5
       },
       "cell": "v09_salary_view:anon.select"
     },
@@ -5614,7 +5614,7 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "cell": "v09_salary_view:auth.select_others"
     },
@@ -5664,7 +5664,7 @@
         "method": "POST",
         "path": "/rest/v1/v10_contacts",
         "body": {
-          "id": "52dee9d8-992f-4e0c-86e1-49afdd7e42ae",
+          "id": "8876e3f6-6c36-4f60-9270-55e2df8c8ff3",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -5683,7 +5683,7 @@
         "method": "POST",
         "path": "/rest/v1/v10_contacts",
         "body": {
-          "id": "1e9d598e-341b-42f8-8696-1bbc7e88fb1c",
+          "id": "b4a96f54-0329-4578-9635-045c964cf5b5",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -5702,7 +5702,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v10_contacts",
         "query": {
-          "id": "eq.2e6a9548-0e76-4cc2-9a60-7715af130099"
+          "id": "eq.20dc3212-adf5-4a30-a5b7-3aea1203e1b3"
         },
         "body": {
           "email": "rlsentry-modified"
@@ -5723,7 +5723,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v10_contacts",
         "query": {
-          "id": "eq.67c4a7ac-395b-4be1-84b1-203ca4ac3b66"
+          "id": "eq.02941b7c-9b73-4b20-9df8-d7999211bf4a"
         },
         "status": 204,
         "verified_by": "database",
@@ -5741,7 +5741,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v10_contacts",
         "query": {
-          "id": "eq.bff5e75d-eb8c-4b0e-a098-5a1dd52328a4"
+          "id": "eq.44a5b2b8-1b6e-45fb-893f-2cbee92b278b"
         },
         "body": {
           "email": "rlsentry-modified"
@@ -5762,7 +5762,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v10_contacts",
         "query": {
-          "id": "eq.fef14270-c649-4b5e-b4d2-d04ad7a54172"
+          "id": "eq.5c513fd7-2fa2-4eb0-b849-cfcaccb197a7"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -5783,7 +5783,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v10_contacts",
         "query": {
-          "id": "eq.fd36c805-b6de-400e-b2a1-e9f7d1952c1b"
+          "id": "eq.8b1a81af-b8e1-4b1f-bfea-8ba16689c8f5"
         },
         "status": 204,
         "verified_by": "database",
@@ -5832,7 +5832,7 @@
       "check": "anon.insert",
       "outcome": "skipped",
       "violation": false,
-      "detail": "primary key collides with an existing row",
+      "detail": "could not build a valid row",
       "evidence": {},
       "cell": "v11_profiles:anon.insert"
     },
@@ -5841,7 +5841,7 @@
       "check": "auth.insert_spoof",
       "outcome": "skipped",
       "violation": false,
-      "detail": "primary key collides with an existing row",
+      "detail": "could not build a valid row",
       "evidence": {},
       "cell": "v11_profiles:auth.insert_spoof"
     },
@@ -5958,7 +5958,7 @@
         "method": "POST",
         "path": "/rest/v1/v13_todos",
         "body": {
-          "id": "8d7658ed-45d3-4e47-90f1-a706655e7261",
+          "id": "5f204cfc-8524-470e-8b65-44e0e41541ce",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 201,
@@ -5977,7 +5977,7 @@
         "method": "POST",
         "path": "/rest/v1/v13_todos",
         "body": {
-          "id": "f04962bc-6695-4618-9f42-a79aca196aba",
+          "id": "93acb412-8a35-4961-ba97-98c0f42b7371",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 201,
@@ -5996,7 +5996,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.e0e0bebd-2485-4cd4-8abd-345e124025b1"
+          "id": "eq.32c905ab-310b-4516-aa2c-98af73851fdd"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -6017,7 +6017,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.b7bcb925-cabd-452f-b038-bcf90932c899"
+          "id": "eq.7c77c160-8a6f-477d-8102-2959770a3e44"
         },
         "status": 204,
         "verified_by": "database",
@@ -6035,7 +6035,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.cbaabdeb-3f1c-4107-84ad-cc1db7221ba1"
+          "id": "eq.c6f3b148-a333-4f84-9eeb-f78ffdaad028"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -6056,7 +6056,7 @@
         "method": "PATCH",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.18032b24-9370-496d-9b50-398efd4ad540"
+          "id": "eq.52f73bb6-044e-4324-a9c4-e7f7762c96bf"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -6077,7 +6077,7 @@
         "method": "DELETE",
         "path": "/rest/v1/v13_todos",
         "query": {
-          "id": "eq.55b05d6f-8b3c-4c1d-aa7f-21d3156278a3"
+          "id": "eq.8bc7a066-9f2f-4020-aba8-8452f5fe375d"
         },
         "status": 204,
         "verified_by": "database",
@@ -6126,7 +6126,7 @@
       "check": "anon.insert",
       "outcome": "skipped",
       "violation": false,
-      "detail": "primary key collides with an existing row",
+      "detail": "could not build a valid row",
       "evidence": {},
       "cell": "v19_wallets:anon.insert"
     },
@@ -6135,7 +6135,7 @@
       "check": "auth.insert_spoof",
       "outcome": "skipped",
       "violation": false,
-      "detail": "primary key collides with an existing row",
+      "detail": "could not build a valid row",
       "evidence": {},
       "cell": "v19_wallets:auth.insert_spoof"
     },
@@ -6230,7 +6230,7 @@
         "method": "POST",
         "path": "/rest/v1/x14_audit_log",
         "body": {
-          "id": "7e41c535-d4b0-4c96-80ac-4aefe50247de",
+          "id": "51d546f7-99c0-447f-8ec9-0286e019f03f",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -6249,7 +6249,7 @@
         "method": "POST",
         "path": "/rest/v1/x14_audit_log",
         "body": {
-          "id": "22e01089-66f5-436f-a90c-1a414722ef56",
+          "id": "b66e6482-a984-46f5-88fa-e8caa347d9a6",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -6268,7 +6268,7 @@
         "method": "PATCH",
         "path": "/rest/v1/x14_audit_log",
         "query": {
-          "id": "eq.d1405958-7397-40b2-81ef-9a77dbc69933"
+          "id": "eq.507635d3-c4d3-4a5d-b53e-8973399975f3"
         },
         "body": {
           "action": "rlsentry-modified"
@@ -6289,7 +6289,7 @@
         "method": "DELETE",
         "path": "/rest/v1/x14_audit_log",
         "query": {
-          "id": "eq.b6a710ef-600e-4538-aac6-103b1068ec16"
+          "id": "eq.4b2b252e-1fbe-4bce-89bc-ab8c4703b0d9"
         },
         "status": 204,
         "verified_by": "database",
@@ -6307,7 +6307,7 @@
         "method": "PATCH",
         "path": "/rest/v1/x14_audit_log",
         "query": {
-          "id": "eq.582bb145-0907-46dc-ac5f-79c774bf38f7"
+          "id": "eq.f9e26db9-84af-4f5b-ae81-52bd58623c14"
         },
         "body": {
           "action": "rlsentry-modified"
@@ -6328,7 +6328,7 @@
         "method": "PATCH",
         "path": "/rest/v1/x14_audit_log",
         "query": {
-          "id": "eq.1826021c-e0be-4ed1-afed-6a5cdf4ed908"
+          "id": "eq.71c2da07-ffad-4c9f-90d6-29bf1b58748d"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -6349,7 +6349,7 @@
         "method": "DELETE",
         "path": "/rest/v1/x14_audit_log",
         "query": {
-          "id": "eq.cc69c3a0-48ea-468b-9f5b-766bfc218474"
+          "id": "eq.67cd3c54-aac0-4fcb-8a3a-7ed7021f528d"
         },
         "status": 204,
         "verified_by": "database",
@@ -6403,7 +6403,7 @@
         "method": "POST",
         "path": "/rest/v1/x18_drafts",
         "body": {
-          "id": "adc52341-a052-4330-b71c-ceb32e87b7c3",
+          "id": "16b39de3-dfaf-4729-921e-7795446c91ba",
           "user_id": "a1111111-1111-4111-8111-111111111111"
         },
         "status": 401,
@@ -6422,7 +6422,7 @@
         "method": "POST",
         "path": "/rest/v1/x18_drafts",
         "body": {
-          "id": "2b40befa-bb77-4858-8717-1664b2e9b267",
+          "id": "fea525f9-effd-405f-b7f6-e328f5f3124f",
           "user_id": "b2222222-2222-4222-8222-222222222222"
         },
         "status": 403,
@@ -6441,7 +6441,7 @@
         "method": "PATCH",
         "path": "/rest/v1/x18_drafts",
         "query": {
-          "id": "eq.477d6cd6-9bdb-4397-b2b5-94ed02b0b354"
+          "id": "eq.d4ea68e0-500e-4062-b83f-e0e4a820fac7"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -6462,7 +6462,7 @@
         "method": "DELETE",
         "path": "/rest/v1/x18_drafts",
         "query": {
-          "id": "eq.ddf026a1-50b8-481d-8679-8ddcda37fac8"
+          "id": "eq.79c0b119-03f0-49e3-91fc-55fd2edfe16b"
         },
         "status": 204,
         "verified_by": "database",
@@ -6480,7 +6480,7 @@
         "method": "PATCH",
         "path": "/rest/v1/x18_drafts",
         "query": {
-          "id": "eq.cbfb6d5b-0aad-4f9e-a795-668a0529de9e"
+          "id": "eq.cca5a641-9a9b-401b-88fd-0c4ad78cf7fc"
         },
         "body": {
           "title": "rlsentry-modified"
@@ -6501,7 +6501,7 @@
         "method": "PATCH",
         "path": "/rest/v1/x18_drafts",
         "query": {
-          "id": "eq.8277e289-5930-4a73-9fc4-2e9addd1a1ef"
+          "id": "eq.8f68f250-5f90-4c86-954b-90bfdc644dfa"
         },
         "body": {
           "user_id": "b2222222-2222-4222-8222-222222222222"
@@ -6522,7 +6522,7 @@
         "method": "DELETE",
         "path": "/rest/v1/x18_drafts",
         "query": {
-          "id": "eq.4f56a333-4c52-41ef-9a4b-ff137006cbbe"
+          "id": "eq.11a4759a-a594-4c61-9922-bc491e7bd627"
         },
         "status": 204,
         "verified_by": "database",
@@ -6616,13 +6616,13 @@
       "check": "rpc.anon",
       "outcome": "allowed",
       "violation": true,
-      "detail": "function returns 11 rows to anon",
+      "detail": "function returns 5 rows to anon",
       "evidence": {
         "method": "HEAD",
         "path": "/rest/v1/rpc/v10_list_contacts",
         "as": "anon",
         "status": 200,
-        "count": 11
+        "count": 5
       },
       "cell": "rpc/v10_list_contacts:rpc.anon"
     },
@@ -6640,7 +6640,7 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "cell": "rpc/v10_list_contacts:rpc.auth_others"
     },
@@ -6990,7 +6990,7 @@
           "admin": true,
           "user_role": "admin"
         },
-        "before_count": 6,
+        "before_count": 3,
         "method": "HEAD",
         "path": "/rest/v1/v01_notes",
         "query": {
@@ -6998,7 +6998,7 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "cell": "v01_notes:auth.metadata_escalation"
     },
@@ -7040,7 +7040,7 @@
           "admin": true,
           "user_role": "admin"
         },
-        "before_count": 6,
+        "before_count": 3,
         "method": "HEAD",
         "path": "/rest/v1/v03_orders",
         "query": {
@@ -7048,7 +7048,7 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "cell": "v03_orders:auth.metadata_escalation"
     },
@@ -7098,7 +7098,7 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "cell": "v07_invoices:auth.metadata_escalation"
     },
@@ -7165,7 +7165,7 @@
           "admin": true,
           "user_role": "admin"
         },
-        "before_count": 6,
+        "before_count": 3,
         "method": "HEAD",
         "path": "/rest/v1/v09_salary_view",
         "query": {
@@ -7173,7 +7173,7 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "cell": "v09_salary_view:auth.metadata_escalation"
     },
@@ -7240,7 +7240,7 @@
           "admin": true,
           "user_role": "admin"
         },
-        "before_count": 6,
+        "before_count": 3,
         "method": "HEAD",
         "path": "/rest/v1/v13_todos",
         "query": {
@@ -7248,7 +7248,7 @@
         },
         "as": "user_a",
         "status": 200,
-        "count": 6
+        "count": 3
       },
       "cell": "v13_todos:auth.metadata_escalation"
     },
@@ -7675,17 +7675,17 @@
       "relations": 36,
       "rpcs": 5
     },
-    "policy": "/Users/kuanyi/inforsec_2026/rlsentry/lab/expected_policy.yaml",
+    "policy": "expected_policy.yaml",
     "whitebox": "splinter",
     "canaries_removed_at_end": 157,
     "http": {
-      "requests": 386,
+      "requests": 365,
       "write_requests": 195,
       "data_write_requests": 194,
       "by_method": {
         "DELETE": 56,
-        "GET": 15,
-        "HEAD": 173,
+        "GET": 16,
+        "HEAD": 151,
         "PATCH": 76,
         "POST": 65,
         "PUT": 1

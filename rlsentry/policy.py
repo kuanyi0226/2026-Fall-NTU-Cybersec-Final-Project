@@ -88,7 +88,7 @@ class ExpectedPolicy:
             or {"anon": "none", "authenticated": "own"},
             tables=raw.get("tables", {}) or {},
             rpcs=raw.get("rpc", {}) or {},
-            source=str(path),
+            source=Path(path).name,  # reports are shared: keep local directories out of them
         )
         return pol
 

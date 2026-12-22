@@ -251,7 +251,7 @@ def pct(x) -> str:
 
 def render_md(r: dict) -> str:
     L = [f"# RLSentry benchmark results\n\nGenerated {r['generated_at']} on the local lab "
-         "(`lab/`, 13 vulnerable scenarios + 18 control objects).\n",
+         "(`lab/`, 14 vulnerable scenarios + 18 control objects).\n",
          "## Detection\n",
          "| Profile | Ground-truth cells | Detected | Recall | Control cells | False positives | FPR | Time |",
          "| --- | --- | --- | --- | --- | --- | --- | --- |"]

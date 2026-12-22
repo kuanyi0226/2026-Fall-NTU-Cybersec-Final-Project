@@ -1,12 +1,12 @@
 # RLSentry benchmark results
 
-Generated 2026-12-18T12:12:42+00:00 on the local lab (`lab/`, 13 vulnerable scenarios + 18 control objects).
+Generated 2026-12-22T17:10:34+00:00 on the local lab (`lab/`, 14 vulnerable scenarios + 18 control objects).
 
 ## Detection
 
 | Profile | Ground-truth cells | Detected | Recall | Control cells | False positives | FPR | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| audit | 11 | 11 | 100.0% | 72 | 0 | 0.0% | 1.12 s |
+| audit | 11 | 11 | 100.0% | 72 | 0 | 0.0% | 1.01 s |
 | dev | 34 | 34 | 100.0% | 278 | 0 | 0.0% | 3.06 s |
 
 ## Scenario by scenario: RLSentry vs splinter (Supabase Security Advisor)
@@ -56,8 +56,8 @@ Generated 2026-12-18T12:12:42+00:00 on the local lab (`lab/`, 13 vulnerable scen
 
 | Profile | HTTP requests | Data write requests | Postgres rows ins/upd/del | Tables whose content changed | user_metadata changed |
 | --- | --- | --- | --- | --- | --- |
-| audit | 134 | 0 | 0/0/0 | 0 | no |
-| dev | 386 | 194 | 193/11/169 | 0 | no |
+| audit | 135 | 0 | 0/0/0 | 0 | no |
+| dev | 365 | 194 | 714/7/167 | 0 | no |
 
 Audit must show 0 everywhere. Dev deliberately writes canary rows and then removes them, so its row counters move but no table's content may change.
 
@@ -65,5 +65,5 @@ Audit must show 0 everywhere. Dev deliberately writes canary rows and then remov
 
 | Profile | Seconds | HTTP requests |
 | --- | --- | --- |
-| audit | 1.15 | 155 |
-| dev | 4.21 | 607 |
+| audit | 1.2 | 155 |
+| dev | 3.59 | 557 |

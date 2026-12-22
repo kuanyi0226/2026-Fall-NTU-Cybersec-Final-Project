@@ -65,6 +65,7 @@ class Database:
         self.schema = schema
         self.conn = psycopg.connect(url, autocommit=True, row_factory=dict_row)
         self._tables: dict[str, TableInfo] | None = None
+        self.last_row_copied = False   # did the last valid_row() reuse values of an existing row?
 
     def close(self) -> None:
         self.conn.close()
@@ -264,6 +265,7 @@ class Database:
             if i >= max_tries:
                 break
             if self._insertable(table, row):
+                self.last_row_copied = row is not first
                 return row
         return None
 

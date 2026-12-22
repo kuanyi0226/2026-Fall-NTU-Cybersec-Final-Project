@@ -121,6 +121,7 @@ def run_scan(cfg: ScanConfig) -> ScanResult:
         # -------------------------------------------------- database (dev/ci)
         write_mode = not read_only and bool(cfg.db_url)
         if not read_only and cfg.db_url:
+            client.check_db_url(cfg.db_url)
             db = Database(cfg.db_url)
         elif not read_only:
             result.notes.append("No --db-url: write probes and splinter skipped (read probes only).")

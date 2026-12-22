@@ -4,7 +4,9 @@ For every object and every operation, try it as anon, user A and user B and
 compare what actually happened with the expected policy.
 
 * Reads use HEAD + `Prefer: count=exact`: we learn how many rows a role can
-  see without downloading any of them.
+  see without downloading any of them. Two reads need a GET: the test user's
+  own tenant ids, and whether a scalar function result is empty (the value is
+  neither kept nor reported).
 * Writes (dev / ci profiles only) are aimed at canary rows that RLSentry
   inserted itself, and the result is verified in the database, so the
   verdict does not depend on how the API phrases its response.
@@ -46,6 +48,18 @@ def _arg_names(signature: str) -> list[str]:
     return names if signature.strip() else []
 
 
+REDACTED = "<copied from an existing row, not shown>"
+
+
+def report_body(row: dict[str, Any], keep: set[str], copied: bool) -> dict[str, Any]:
+    """The request body as it may appear in a report. When the row was modelled
+    on an existing one, its values can be real data: only the columns in `keep`
+    (key and owner) are shown."""
+    if not copied:
+        return dict(row)
+    return {k: (v if k in keep or v is None else REDACTED) for k, v in row.items()}
+
+
 def privileged_value(data_type: str) -> Any:
     dt = data_type.lower()
     if dt == "boolean":
@@ -71,7 +85,7 @@ class Prober:
     _pending_cleanup: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     _kept: list[tuple[str, dict[str, Any]]] = field(default_factory=list)   # needed by later probes
     _removed: int = 0
-    _joined: dict[str, Any] = field(default_factory=dict)   # membership table -> tenant id A joined
+    _joined: dict[str, Any] = field(default_factory=dict)   # membership table -> the row A joined with
 
     # ================================================================ helpers
     def _h(self, ident: Identity, extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -248,6 +262,7 @@ class Prober:
         def try_insert(ident: Identity, check: str, owner_uid: str | None, violation: bool,
                        keep: bool = False) -> Observation:
             row = self.db.synth_row(name, owner, owner_uid, for_api=True)
+            copied = self.db.last_row_copied
             if row is None:
                 return self._record(name, check, Outcome.SKIPPED, False, "could not build a valid row")
             pk = {k: row[k] for k in info.pk if k in row}
@@ -258,26 +273,29 @@ class Prober:
                 # insert cannot be judged and must not be "cleaned up" afterwards
                 return self._record(name, check, Outcome.SKIPPED, False,
                                     "primary key collides with an existing row")
+            # registered before sending, so cleanup() removes it even if this probe is interrupted
+            self._pending_cleanup.append((name, pk))
             status = self._post(ident, name, row)
             exists = self.db.row_exists(name, pk)
-            if exists:
-                if keep:
-                    self._kept.append((name, pk))
-                else:
-                    self.db.delete_rows(name, pk)
+            if exists and keep:
+                self._kept.append((name, pk))
+                self._joined[name] = row
+            elif exists:
+                self.db.delete_rows(name, pk)
+            # settled: a stale entry would delete a later row that reuses this key
+            self._pending_cleanup.remove((name, pk))
             outcome = Outcome.ALLOWED if exists else Outcome.DENIED
             return self._record(name, check, outcome, violation,
                                 f"insert as {ident.name}, owner={owner_uid}",
-                                method="POST", path=f"/rest/v1/{name}", body=row, as_=ident.name,
+                                method="POST", path=f"/rest/v1/{name}",
+                                body=report_body(row, {*info.pk, owner}, copied), as_=ident.name,
                                 status=status, verified_by="database")
 
         try_insert(self.anon, "anon.insert", a.user_id if a else None, not pol.allows("anon", "insert", "all"))
         if has_users and owner:
             try_insert(a, "auth.insert_spoof", b.user_id, not pol.allows("authenticated", "insert", "all"))
             if not pol.allows("authenticated", "insert", "own"):
-                o = try_insert(a, "auth.insert", a.user_id, True, keep=True)
-                if o.outcome == Outcome.ALLOWED:
-                    self._joined[name] = o.evidence.get("body")
+                try_insert(a, "auth.insert", a.user_id, True, keep=True)
         elif has_users:
             try_insert(a, "auth.insert", None, not pol.allows("authenticated", "insert", "own"))
 
@@ -355,9 +373,11 @@ class Prober:
             return
         original = self.db.get_value(table, pk, col)
         value = privileged_value(info.columns[col].data_type)
-        status = self._patch(a, table, pk, {col: value})
-        changed = self.db.get_value(table, pk, col) == value and original != value
-        self.db.set_value(table, pk, col, original)
+        try:
+            status = self._patch(a, table, pk, {col: value})
+            changed = self.db.get_value(table, pk, col) == value and original != value
+        finally:   # never leave the test account with the privilege, whatever went wrong
+            self.db.set_value(table, pk, col, original)
         self._record(table, "auth.update_protected", Outcome.ALLOWED if changed else Outcome.DENIED, True,
                      f"user A sets protected column {col} on their own row",
                      method="PATCH", path=f"/rest/v1/{table}", query={k: f"eq.{v}" for k, v in pk.items()},

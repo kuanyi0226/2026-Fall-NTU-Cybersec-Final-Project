@@ -149,9 +149,9 @@ rlsentry [--version] scan [app_url] [options]
 | `--profile {audit,dev,ci}` | `audit` | 模式，見上表。 |
 | `--api-url URL` | 從前端找 | Supabase API 網址，例如 `https://xxxx.supabase.co` 或 `http://127.0.0.1:54321`。沒給 `app_url` 時必填。 |
 | `--policy FILE` | 內建保守預設 | 預期政策 YAML，見下一節。 |
-| `--db-url URL` | `RLSENTRY_DB_URL` | Postgres 連線字串，只在 dev／ci 使用。建議用環境變數，不要寫在指令列。 |
+| `--db-url URL` | `RLSENTRY_DB_URL` | Postgres 連線字串，只在 dev／ci 使用。建議用環境變數，不要寫在指令列。非本機的主機要加 `--allow-host`。 |
 | `--env-file FILE` | 無 | 從檔案讀取 `RLSENTRY_*` 環境變數（`KEY=value` 一行一個，可加引號）。已存在的環境變數不會被覆蓋。 |
-| `--allow-host HOST` | 只允許本機 | 確認你有權測試這個非本機主機。可重複使用。沒給就拒絕連線。 |
+| `--allow-host HOST` | 只允許本機 | 確認你有權測試這個非本機主機。可重複使用。沒給就拒絕連線。dev／ci 的資料庫主機也要列出。 |
 | `--include REGEX` | 全部 | 只測名稱符合這個正規表示式的表、view、函式。 |
 | `--exclude REGEX` | 無 | 略過名稱符合的物件。可與 `--include` 併用。 |
 | `--rate N` | 本機 200、遠端 10 | 每秒最多幾個請求。 |
@@ -473,27 +473,34 @@ flowchart LR
 | 對照格 | 72 | 278 |
 | 誤報率 | **0%** | **0%** |
 | 資料寫入請求／Postgres 寫入列 | **0 / 0** | 194 / 已全部清除（所有表內容前後 checksum 一致） |
-| 掃描時間（整個靶場） | 1.1 s | 3.1 s |
-| 50 張表 | 1.2 s | 4.2 s |
+| 掃描時間（整個靶場） | 1.0 s | 3.1 s |
+| 50 張表 | 1.2 s | 3.6 s |
 
 （時間會隨機器不同而改變；以上是 Apple Silicon 筆電上的一次執行。）
 
 - 14 個情境中有 **5 個是 probe-only**，splinter 沒有任何警告：anon 可讀（S02）、BOLA 讀取（S03）、多租戶逃逸（S08）、使用者自改 `is_admin`（S11）、service_role key 在前端（S12）。
 - splinter 對 4 個無法利用的對照物件發出警告（C14、C17、C18，以及 S19 的安全版：anon 能呼叫、但函式會先檢查身分），RLSentry 全部保持安靜。
 - **外部驗證**：掃描 Supabase 官方三個範例 app（未做任何設定），找到 slack-clone 範例中未登入就能建立帳號的 `create_user` 函式（動態證實、會寫入 `auth.users`），其餘回報經人工確認都是刻意公開的資料。詳見 [bench/results/TEMPLATES.md](bench/results/TEMPLATES.md)。
-- **測試**：39 個測試（含端到端），程式碼覆蓋率 91%（`make cover`）。
+- **真實 app 實測**：在 GitHub 搜尋 Lovable、Bolt 加 Supabase 的公開專案，有 migration 的 112 個全部納入，不先挑選。
+  - 75 個能只靠 migration 在本機重建，其餘 37 個的 migration 本身就跑不完，不計入。
+  - 用 dev 模式、不給 expected policy 掃描，再逐一人工判讀：**15 個（20%）有真的漏洞**，其中 9 個不用登入就能改或刪資料。
+  - 另有 8 個要看 app 用途才能判定（不計入漏洞）、22 個只有刻意公開的資料、30 個沒有任何發現。
+  - 最嚴重的外洩中，有 4 個 splinter 完全沒警告。反過來，沒有漏洞的 52 個 app 裡，splinter 對 41 個仍有警告。
+  - 全程只用公開的 migration、測試帳號和假資料，沒有連線到任何正式網站。為了保護使用者，不公開這些 app 的名稱。
+- **測試**：64 個測試（含端到端），程式碼覆蓋率 91%（`make cover`）。
 
 ---
 
 ## RLSentry 本身的安全設計
 
-- **授權閘門**：只連 localhost 或你用 `--allow-host` 明確授權的主機。
+- **授權閘門**：只連 localhost 或你用 `--allow-host` 明確授權的主機，HTTP 和 dev／ci 的資料庫連線都一樣。
 - **audit 強制唯讀**：GET／HEAD 以外的請求在程式層送出前就被擋下（唯一例外是用你自己的測試帳號登入取得 token），benchmark 用 Postgres 統計與全表 checksum 驗證 0 寫入。
-- **不下載資料**：讀取探測只問「看得到幾筆」。
-- **不碰真資料**：寫入探測只針對 RLSentry 自己建立的 canary 列，結果到資料庫驗證，結束後全部刪除；若主鍵與既有資料衝突就直接略過，不會動到原本的列。
+- **不下載資料列**：讀取表格只問「看得到幾筆」。只有兩種情況會讀回內容：測試帳號自己的租戶 id，以及判斷函式的單一回傳值是不是空的（只留下判斷結果，不記錄內容）。
+- **不改動別人的資料**：寫入探測只針對 RLSentry 自己建立的 canary 列，結果到資料庫驗證，結束後全部刪除；若主鍵與既有資料衝突就直接略過，不會動到原本的列。受保護欄位（例如 `is_admin`）是用測試帳號自己的列測，就算中途斷線也會還原。
+- **報告不含真實資料**：有些表的 canary 需要參考既有資料列才建得起來，這時報告只保留主鍵和擁有者，其他欄位值不顯示。
 - **函式探測一定 rollback**：在交易中以 anon 身分呼叫，用 `pg_stat_xact_*` 看它改了哪些表，然後一律 rollback，並設 3 秒逾時與 1 秒鎖等待上限。
-- **不外洩金鑰**：報告、log、JSON 中的 JWT 與 `sb_secret_` 一律遮罩；重現指令用 `$SUPABASE_ANON_KEY`、`$USER_A_TOKEN` 代替；金鑰與測試帳號密碼只能用環境變數提供，沒有對應的指令列參數。
-- **報告本身不會被打**：物件名稱來自目標、視為不可信。HTML 全部 escape，並加上 `default-src 'none'` 的 CSP；SQL 識別字一律 quote；curl 參數用 `shlex.quote`；Markdown 跳脫特殊字元。都有單元測試。
+- **不外洩金鑰**：報告、log、JSON 中的 JWT 與 `sb_secret_` 一律遮罩；重現指令用 `$SUPABASE_ANON_KEY`、`$USER_A_TOKEN` 代替；金鑰與測試帳號密碼只能用環境變數（或 `--env-file`）提供，沒有對應的指令列參數。
+- **報告本身不會被打**：物件名稱來自目標、視為不可信。HTML 全部 escape，並加上 `default-src 'none'` 的 CSP；SQL 識別字一律 quote，名稱裡的換行等控制字元也會轉義，跳不出 SQL 註解；curl 參數用 `shlex.quote`；Markdown 跳脫特殊字元。都有單元測試。
 - **限速**：遠端主機預設每秒 10 個請求。
 - **repo 本身**：CI 跑 ruff（含 bandit 規則）、pytest、gitleaks。repo 裡沒有任何金鑰或密碼：靶場的 key 在建置時才從 `supabase status` 讀取，測試帳號的密碼由 [`lab/lab_users.py`](lab/lab_users.py) 在你的電腦上隨機產生，只存在被 git 忽略的 `lab/lab.env`。
 - 完整的威脅模型（STRIDE，12 項威脅與對應的測試）見 [docs/threat-model.md](docs/threat-model.md)，漏洞回報方式見 [SECURITY.md](SECURITY.md)。
@@ -512,7 +519,7 @@ flowchart LR
 
 ## 倫理
 
-只掃描你擁有或已獲書面授權的系統。本專案所有測試都在本機靶場與我們自己部署的官方範例上進行。
+只掃描你擁有或已獲書面授權的系統。本專案的測試都在自己的電腦上進行：本機靶場、自己部署的官方範例，以及只用公開 migration 在本機重建的真實 app。我們沒有掃描任何第三方的正式網站，也不公開有漏洞的 app 名稱。
 
 ---
 

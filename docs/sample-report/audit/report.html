@@ -697,7 +697,7 @@ create policy &#34;v13_todos_select_own&#34; on public.&#34;v13_todos&#34;
 
 
   <footer>
-    安全設計：讀取只用 HEAD + count（不下載資料）；寫入探測只在 dev/ci、只對 RLSentry 自己建立的 canary 資料列，結束後全部清除；
+    安全設計：讀取表格只用 HEAD + count（只拿筆數，不下載資料列）；寫入探測只在 dev/ci、用 RLSentry 自己建立的 canary 資料列，結束後全部清除（受保護欄位用測試帳號自己的資料列測，測完還原）；
     金鑰與 token 在報告中一律遮罩，重現指令以環境變數代替。HTTP 請求 134 次，
     其中資料寫入 0 次。只測試你有權測試的系統。
   </footer>

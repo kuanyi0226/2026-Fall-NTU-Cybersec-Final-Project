@@ -1,6 +1,6 @@
 import shlex
 
-from rlsentry.findings import build_findings, fix_sql, qi, repro_curl
+from rlsentry.findings import RULES, build_findings, fix_sql, qi, repro_curl
 from rlsentry.models import LintItem, Observation, Outcome
 from rlsentry.policy import ExpectedPolicy
 
@@ -30,3 +30,15 @@ def test_probe_only_vs_confirmed():
     by = {f.object: f.source for f in findings}
     assert by == {"a": "probe-only", "b": "confirmed"}
     assert [x.object for x in lint_only] == ["z"]
+
+
+def test_line_break_in_a_name_cannot_escape_the_sql_comment():
+    evil = 'x"\ndrop table users; --\r\u2028\\'
+    pol = ExpectedPolicy().for_object(evil, ["user_id"])
+    benign = ExpectedPolicy().for_object("x", ["user_id"])
+    for check in RULES:
+        obj, ok = (f"rpc/{evil}", "rpc/x") if check.startswith("rpc.") else (evil, "x")
+        got, want = fix_sql(check, obj, pol), fix_sql(check, ok, benign)
+        assert len(got.splitlines()) == len(want.splitlines()), check
+        assert not any(ln.lstrip().startswith("drop table") for ln in got.splitlines()), check
+    assert qi("a\nb\\c") == 'U&"a\\+00000ab\\\\c"'

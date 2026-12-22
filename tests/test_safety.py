@@ -58,3 +58,33 @@ def test_mask_never_reveals_key(jwt):
 def test_jwt_claims(jwt):
     assert jwt_claims(jwt({"role": "anon", "sub": "u1"}))["sub"] == "u1"
     assert jwt_claims("not-a-jwt") == {}
+
+
+@pytest.mark.parametrize("url", [
+    "postgresql://u:hunter2@db.prod.example.com/postgres",
+    "host=db.prod.example.com password=hunter2",
+    "postgresql://u:hunter2@127.0.0.1,db.prod.example.com/postgres",
+    "postgresql://u:hunter2@localhost/postgres?hostaddr=203.0.113.9",
+    "service=prod password=hunter2",
+    "postgresql://u:hunter2@[broken",
+])
+def test_unauthorized_database_is_refused(url):
+    with pytest.raises(SafetyError) as e:
+        client(read_only=False).check_db_url(url)
+    assert "hunter2" not in str(e.value)
+
+
+def test_local_and_allowed_databases_pass():
+    c = client(read_only=False, hosts=["db.staging.example.com"])
+    for host in ("127.0.0.1:54322", "localhost", "[::1]", "db.staging.example.com"):
+        c.check_db_url(f"postgresql://u:p@{host}/postgres")
+
+
+def test_scan_checks_the_database_host_before_connecting(monkeypatch):
+    from rlsentry import scan
+    from rlsentry.discovery import Discovery
+    monkeypatch.setattr(scan, "discover", lambda *a, **k: Discovery())
+    monkeypatch.setattr(scan, "Database", lambda url: pytest.fail("connected before the host check"))
+    with pytest.raises(SafetyError, match="db.prod.example.com"):
+        scan.run_scan(scan.ScanConfig(profile="dev", api_url="http://127.0.0.1:1", anon_key="k",
+                                      db_url="postgresql://u:p@db.prod.example.com/postgres"))

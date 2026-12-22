@@ -2,7 +2,7 @@
 
 Guarantees:
 * Authorization gate: only hosts the operator explicitly allowed (localhost
-  is allowed by default) can be contacted at all.
+  is allowed by default) can be contacted at all, over HTTP or Postgres.
 * Read-only mode (audit profile): anything other than GET/HEAD/OPTIONS is
   refused before it leaves the machine. The single exception is the password
   sign-in endpoint, which only issues a token for the operator's own test
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import threading
 import time
@@ -23,6 +24,8 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+import psycopg
+from psycopg.conninfo import conninfo_to_dict
 
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 TOKEN_PATH = "/auth/v1/token"  # noqa: S105 - a URL path, not a secret
@@ -100,6 +103,25 @@ class SafeClient:
             f"Refusing to contact {host!r}: not authorized. Scan only systems you own, "
             f"and pass --allow-host {host} to confirm you are authorized to test it."
         )
+
+    def check_db_url(self, db_url: str) -> None:
+        """The same gate for the Postgres connection used by dev / ci."""
+        try:
+            info = conninfo_to_dict(db_url)
+        except psycopg.Error:
+            raise SafetyError("RLSENTRY_DB_URL is not a valid Postgres connection string") from None
+        if info.get("service") or os.environ.get("PGSERVICE"):
+            raise SafetyError("Refusing a Postgres 'service' connection: name the host in RLSENTRY_DB_URL instead")
+        hosts: list[str] = []
+        for key, env in (("host", "PGHOST"), ("hostaddr", "PGHOSTADDR")):
+            hosts += str(info.get(key) or os.environ.get(env) or "").split(",")
+        for host in (h.strip().lower() for h in hosts):
+            if not host or host.startswith(("/", "@")):
+                continue  # default or explicit unix socket: this machine
+            if host not in LOCAL_HOSTS and host not in self.policy.allowed_hosts:
+                raise SafetyError(
+                    f"Refusing to connect to database host {host!r}: not authorized. dev / ci write test rows, "
+                    f"so point them at a local or staging database, and pass --allow-host {host} to confirm.")
 
     def check_method(self, method: str, url: str) -> None:
         if not self.policy.read_only or method.upper() in READ_METHODS:

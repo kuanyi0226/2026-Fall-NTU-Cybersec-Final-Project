@@ -1,11 +1,12 @@
 """Command line interface.
 
     rlsentry scan --profile audit https://my-app.example
-    rlsentry scan --profile dev --api-url http://127.0.0.1:54321 --db-url "$RLSENTRY_DB_URL"
+    rlsentry scan --profile dev --api-url http://127.0.0.1:54321 --env-file .env
     rlsentry scan --profile ci  ... --fail-on high --baseline .rlsentry-baseline.json
 
-Secrets are read from the environment (or --env-file), never from flags:
-RLSENTRY_ANON_KEY, RLSENTRY_DB_URL, RLSENTRY_USER_{A,B}_{EMAIL,PASSWORD}.
+Keys and passwords are read from the environment (or --env-file), never from
+flags: RLSENTRY_ANON_KEY, RLSENTRY_USER_{A,B}_{EMAIL,PASSWORD}. The database URL
+is best given the same way (RLSENTRY_DB_URL); --db-url is for local databases.
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--db-url", help="Postgres URL for dev/ci (or env RLSENTRY_DB_URL)")
     s.add_argument("--env-file", help="read RLSENTRY_* variables from this file")
     s.add_argument("--allow-host", action="append", default=[],
-                   help="confirm you are authorized to test this non-local host (repeatable)")
+                   help="confirm you are authorized to test this non-local host, API or database (repeatable)")
     s.add_argument("--include", help="only objects matching this regex")
     s.add_argument("--exclude", help="skip objects matching this regex")
     s.add_argument("--rate", type=float, help="max requests per second")

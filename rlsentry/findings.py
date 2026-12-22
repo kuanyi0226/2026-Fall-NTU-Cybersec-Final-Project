@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shlex
+import unicodedata
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
@@ -90,8 +91,17 @@ RULES: dict[str, Rule] = {
 
 
 def qi(name: str) -> str:
-    """Quote a SQL identifier taken from the target (never trust object names)."""
-    return '"' + name.replace('"', '""') + '"'
+    """Quote a SQL identifier taken from the target (never trust object names).
+
+    The result never spans lines: the suggested fixes also put names inside
+    `--` comments, where a line break in a name would end the comment and turn
+    the rest of it into live SQL. Such names use Postgres' U&"..." escapes."""
+    quoted = name.replace('"', '""')
+    if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in name):
+        quoted = "".join(f"\\+{ord(c):06x}" if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c
+                         for c in quoted.replace("\\", "\\\\"))
+        return f'U&"{quoted}"'
+    return f'"{quoted}"'
 
 
 def fix_sql(check: str, obj: str, pol: ObjectPolicy | None) -> str:
